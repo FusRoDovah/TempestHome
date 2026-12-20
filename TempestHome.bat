@@ -1,7 +1,7 @@
 @echo off
 rem Starts TempestHome from source. The first start installs the dependencies.
 cd /d "%~dp0"
-if not exist ".venv\.ready1" (
+if not exist ".venv\.ready2" (
     echo Installing dependencies, this takes a moment...
     if not exist ".venv\Scripts\python.exe" py -3 -m venv .venv || goto failed
     if exist "..\TempestThemes\pyproject.toml" (
@@ -9,7 +9,7 @@ if not exist ".venv\.ready1" (
     ) else (
         ".venv\Scripts\python.exe" -m pip install -r requirements.txt || goto failed
     )
-    echo ok> ".venv\.ready1"
+    echo ok> ".venv\.ready2"
 )
 start "" ".venv\Scripts\pythonw.exe" -m tempesthome
 exit /b 0
