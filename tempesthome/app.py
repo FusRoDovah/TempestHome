@@ -1,0 +1,101 @@
+"""Builds the parts of TempestHome, connects them and opens the window."""
+
+from __future__ import annotations
+
+import ctypes
+import logging
+import os
+import sys
+from logging.handlers import RotatingFileHandler
+from typing import Any
+
+from tempesthome import APP_NAME, __version__
+from tempesthome.core import paths
+from tempesthome.core.errors import AppError
+from tempesthome.system import autostart, single_instance
+from tempesthome.system.tray import Tray
+
+log = logging.getLogger("tempesthome")
+
+
+def _setup_logging() -> None:
+    folder = paths.data_dir()
+    folder.mkdir(parents=True, exist_ok=True)
+    handler = RotatingFileHandler(folder / "tempesthome.log", maxBytes=1_000_000, backupCount=2, encoding="utf-8")
+    handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s"))
+    logging.basicConfig(level=logging.WARNING, handlers=[handler])
+    log.setLevel(logging.INFO)
+
+
+def _message(text: str) -> None:
+    ctypes.windll.user32.MessageBoxW(None, text, APP_NAME, 0x10)
+
+
+def main() -> None:
+    hidden = autostart.OPTION in sys.argv[1:]
+    if not single_instance.acquire():
+        if not hidden:
+            single_instance.bring_to_front()
+        return
+    _setup_logging()
+    for name in ("stdout", "stderr"):
+        if getattr(sys, name) is None:
+            setattr(sys, name, open("NUL", "w", encoding="utf-8"))
+    ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(APP_NAME)
+
+    import webview
+    from tempest_themes import data_dir as themes_data_dir
+
+    from tempesthome.api import Api
+    from tempesthome.server import Server
+
+    window: Any = None
+
+    def choose_file(what: str) -> str | None:
+        types = ("Tempest themes (*.tempest-theme;*.json)",) if what == "theme" else (f"{what} ({what})",)
+        chosen = window.create_file_dialog(webview.FileDialog.OPEN, file_types=types)
+        return chosen[0] if chosen else None
+
+    def save_file(name: str) -> str | None:
+        chosen = window.create_file_dialog(webview.FileDialog.SAVE, save_filename=name)
+        return (chosen if isinstance(chosen, str) else chosen[0]) if chosen else None
+
+    try:
+        api = Api(paths.data_dir(), choose_file=choose_file, save_file=save_file)
+    except AppError as problem:
+        _message(str(problem))
+        return
+    except Exception:
+        log.exception("The data could not be opened")
+        _message(f"TempestHome's data could not be opened. Safety copies are in\n{paths.data_dir() / 'backups'}")
+        return
+
+    server = Server(api, paths.resource("ui"), themes_data_dir())
+    tray = Tray(keep_running=lambda: api._settings.get("keep_in_tray"),
+                open_page=lambda page: window.evaluate_js(f"location.hash = '#/{page}'"),
+                installed=api._apps.installed, launch=api._apps.launch)
+    server.start()
+
+    def theme_changed() -> None:
+        if window is not None:
+            try:
+                window.evaluate_js("window.tempestThemeChanged && window.tempestThemeChanged()")
+            except Exception:  # noqa: BLE001 - the window may be closing
+                log.debug("Theme change not delivered", exc_info=True)
+
+    api._start(on_theme=theme_changed)
+    window = webview.create_window(APP_NAME, server.url, width=1400, height=920, min_size=(980, 640),
+                                   background_color="#080F11", text_select=True, hidden=hidden)
+    window.events.shown += lambda: tray.attach(window.native)
+    single_instance.on_call(tray.show)
+    if not os.environ.get("TEMPESTHOME_HOME"):  # a copy with other data is only a test
+        try:
+            autostart.repair()
+        except OSError:
+            log.warning("The start with Windows could not be corrected")
+    log.info("Started %s", __version__)
+    webview.start(icon=str(paths.resource("ui", "icon.ico")), private_mode=True)
+    server.close()
+    api._close()
+    log.info("Closed")
+    single_instance.release()

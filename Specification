@@ -1,0 +1,1333 @@
+# CLAUDE MASTER DEVELOPMENT PROMPT
+# TEMPESTHOME — Complete Application Development Specification
+
+You are acting as a senior software architect, full-stack developer and application designer.
+
+Your task is to develop **TempestHome**, a modular personal dashboard and productivity application that serves as the central optional hub of the Tempest software ecosystem.
+
+I already have UI designs created in Stitch. Your responsibility is to turn those designs and the functional requirements in this document into a fully working, polished and maintainable application.
+
+Use the existing Stitch designs as the primary visual reference. Do not unnecessarily redesign the interface or replace the established design direction.
+
+This document describes the intended functionality and architecture. Treat it as the primary project specification.
+
+---
+
+# 1. PROJECT OVERVIEW
+
+TempestHome is a customizable personal dashboard that brings together different areas of a user's digital life.
+
+It should provide one central place to access and manage:
+
+- Tasks and priorities.
+- Calendar and planning.
+- Reminders.
+- Games and gaming activity.
+- Music and media.
+- Finances and budgeting.
+- Learning and education.
+- Reading.
+- File editing.
+- Applications and shortcuts.
+- Other Tempest applications.
+- Centralized appearance and theme management for the Tempest ecosystem.
+
+TempestHome must be modular. Users should be able to choose which modules they want, customize their dashboard and change their configuration later.
+
+**Important architectural principle: TempestHome must be completely optional.**
+
+TempestPlayer, TempestDL, TempestRead, TempestEdit, TempestWatch and every future Tempest application must function independently.
+
+They must not require TempestHome to be installed or running.
+
+TempestHome is an additional central dashboard, not a mandatory application launcher or ecosystem dependency.
+
+However, the shared Tempest theme system described in this document must be implemented across the entire Tempest ecosystem.
+
+# 2. FIRST TASK — INSPECT THE EXISTING PROJECT
+
+Before writing or changing code:
+
+1. Inspect the complete existing project.
+2. Identify the programming languages, frameworks and libraries.
+3. Examine the existing architecture and folder structure.
+4. Identify implemented functionality.
+5. Inspect the available Stitch designs.
+6. Determine which screens and components are already designed.
+7. Identify missing screens and workflows.
+8. Check for reusable components and existing infrastructure.
+9. Identify technical limitations and dependencies.
+10. Determine whether any existing Tempest ecosystem components can be reused.
+
+Do not overwrite or unnecessarily replace working code.
+
+If the project already contains functionality, preserve and improve it rather than rebuilding it without reason.
+
+After inspection, report:
+
+- Existing project structure.
+- Technology stack.
+- Current implementation status.
+- Available Stitch designs.
+- Missing functionality.
+- Recommended architecture.
+- Proposed database structure.
+- Modular system design.
+- Shared Tempest theme architecture.
+- Development roadmap.
+
+Then begin implementation incrementally.
+
+# 3. MAIN APPLICATION STRUCTURE
+
+TempestHome should have a central dashboard and a collection of optional modules.
+
+Main application sections:
+
+1. Dashboard.
+2. Tasks.
+3. Calendar.
+4. Reminders.
+5. Games.
+6. Music and Media.
+7. Finance.
+8. Learning.
+9. Reading.
+10. File Editing.
+11. Applications.
+12. Theme Manager.
+13. Modules.
+14. Settings.
+
+Not every section must be visible by default.
+
+Users should be able to enable or disable modules according to their needs.
+
+# 4. FIRST-RUN SETUP
+
+Create a first-run setup experience.
+
+When TempestHome starts for the first time, users should be able to:
+
+- Configure basic application preferences.
+- Choose which modules to enable.
+- Select a preferred dashboard layout.
+- Configure date and time formats.
+- Choose a theme or appearance preference.
+- Configure optional integrations.
+- Configure their global Tempest theme preferences.
+- Finish setup and enter the dashboard.
+
+The setup process should not force users to enable every module.
+
+Users must be able to skip optional configuration and change everything later.
+
+Do not require an online account for basic local use.
+
+# 5. DASHBOARD
+
+The dashboard is the central part of TempestHome.
+
+It should bring together information from enabled modules in a clear, customizable overview.
+
+Potential dashboard widgets:
+
+- Welcome and date overview.
+- Clock.
+- Calendar overview.
+- Today's tasks.
+- Important priorities.
+- Upcoming reminders.
+- Weekly overview.
+- Recent activity.
+- Gaming activity.
+- Recently played media.
+- Reading progress.
+- Learning progress.
+- Finance overview.
+- Quick application shortcuts.
+- Tempest application shortcuts.
+
+Dashboard functionality:
+
+- Add widgets.
+- Remove widgets.
+- Rearrange widgets.
+- Resize widgets where supported.
+- Configure individual widgets.
+- Hide widgets.
+- Save dashboard layouts.
+- Support different layouts if practical.
+
+Widgets should only appear when their associated module is enabled.
+
+Avoid overwhelming the dashboard with information.
+
+# 6. TASKS AND PRIORITY MANAGEMENT
+
+Create a complete task management module.
+
+Features:
+
+- Create tasks.
+- Edit tasks.
+- Delete tasks.
+- Mark tasks as completed.
+- Reopen completed tasks.
+- Set due dates.
+- Set priorities.
+- Add descriptions.
+- Add categories.
+- Add tags.
+- Add subtasks.
+- Create recurring tasks.
+- Filter and sort tasks.
+- Search tasks.
+
+Suggested priorities:
+
+- Urgent.
+- High.
+- Medium.
+- Low.
+- No priority.
+
+Suggested task views:
+
+- All Tasks.
+- Today.
+- Upcoming.
+- Overdue.
+- Completed.
+- By Priority.
+- By Category.
+
+Support task organization without making the interface unnecessarily complicated.
+
+# 7. CALENDAR AND PLANNING
+
+Create a calendar and planning module.
+
+Features:
+
+- Month view.
+- Week view.
+- Day view.
+- Agenda view.
+- Create events.
+- Edit events.
+- Delete events.
+- Set event duration.
+- Set locations where relevant.
+- Add descriptions.
+- Add categories.
+- Create recurring events.
+- Link tasks to dates.
+- Display upcoming deadlines.
+
+Support local calendar data first.
+
+External calendar integrations can be added later.
+
+Handle time zones correctly and store dates consistently.
+
+# 8. REMINDERS
+
+Implement a reminder system.
+
+Features:
+
+- Create reminders.
+- Edit reminders.
+- Delete reminders.
+- Set reminder dates and times.
+- Recurring reminders.
+- Reminder categories.
+- Priority levels.
+- Completion and dismissal.
+- Notifications where supported.
+
+Reminders should be able to link to tasks, events or other relevant modules.
+
+Provide clear controls for notification permissions.
+
+The application should remain usable if notifications are unavailable.
+
+# 9. GAMES MODULE
+
+Create a personal gaming library and activity module.
+
+Features:
+
+- Add games manually.
+- Organize a game library.
+- Game covers and metadata where available.
+- Track games being played.
+- Track completed games.
+- Maintain a backlog.
+- Store personal ratings.
+- Add notes.
+- Record playtime where available.
+- Create custom collections.
+- Filter and sort games.
+
+Suggested statuses:
+
+- Playing.
+- Completed.
+- On Hold.
+- Dropped.
+- Backlog.
+- Wishlist.
+
+Potential future integrations with game platforms can be investigated, but do not assume that every platform provides a public API.
+
+Avoid requiring accounts with external gaming services.
+
+# 10. MUSIC AND MEDIA MODULE
+
+Create a media overview module.
+
+Features:
+
+- Recently played media.
+- Music library shortcuts.
+- Recently played tracks where supported.
+- Favorite media.
+- Media-related activity.
+- Quick access to compatible local media.
+
+Potential integration with TempestPlayer.
+
+TempestHome should not need to implement its own music playback engine.
+
+Instead, it should provide an overview and launch or communicate with TempestPlayer when available.
+
+If TempestPlayer is not installed, the rest of TempestHome must still work.
+
+# 11. FINANCE AND BUDGET MODULE
+
+Create an optional personal finance organization module.
+
+Its purpose is to help users understand and organize their personal finances.
+
+Features:
+
+- Income entries.
+- Expense entries.
+- Categories.
+- Monthly overview.
+- Budget categories.
+- Spending summaries.
+- Savings goals.
+- Recurring expenses.
+- Transaction notes.
+- Financial charts.
+
+Provide manual entry as the initial implementation.
+
+Do not require banking credentials or direct bank connections.
+
+Clearly distinguish manually entered information from imported information.
+
+Use appropriate privacy and security measures for financial data.
+
+# 12. LEARNING MODULE
+
+Create a learning and education organization module.
+
+Features:
+
+- Learning goals.
+- Subjects.
+- Courses.
+- Study tasks.
+- Study schedules.
+- Learning progress.
+- Notes.
+- Resources and links.
+- Completed learning activities.
+- Personal milestones.
+
+Allow users to organize different subjects and learning projects.
+
+Support links to external educational resources without requiring TempestHome to provide educational content itself.
+
+# 13. READING MODULE
+
+Create a personal reading organization module.
+
+Features:
+
+- Reading lists.
+- Currently reading.
+- Planned reading.
+- Completed books.
+- Reading goals.
+- Reading progress where available.
+- Personal notes.
+- Reading statistics.
+- Book information.
+
+Potential integration with TempestRead.
+
+TempestHome should be able to display reading information from TempestRead when that application is available and the user enables the integration.
+
+Do not make TempestRead a dependency.
+
+# 14. FILE EDITING MODULE
+
+Create a module for accessing file editing and conversion functionality.
+
+Potential functionality:
+
+- Quick access to TempestEdit.
+- Recently processed files.
+- Favorite tools.
+- Common file operations.
+- Recent conversion history where available.
+
+Do not duplicate the complete TempestEdit processing engine inside TempestHome.
+
+TempestEdit should remain responsible for actual file editing and conversion.
+
+TempestHome should provide convenient access to it.
+
+If TempestEdit is unavailable, the rest of TempestHome should continue working.
+
+# 15. APPLICATION LAUNCHER
+
+Create an application management and shortcut module.
+
+Features:
+
+- Add application shortcuts.
+- Remove shortcuts.
+- Organize applications into categories.
+- Reorder shortcuts.
+- Search installed shortcuts.
+- Launch applications.
+- Pin favorite applications.
+- Add custom shortcuts where supported.
+
+Include optional shortcuts for:
+
+- TempestPlayer.
+- TempestDL.
+- TempestRead.
+- TempestEdit.
+- TempestWatch.
+- Other Tempest applications.
+
+Do not assume all Tempest applications are installed.
+
+Detect availability where technically possible.
+
+Handle unavailable applications gracefully.
+
+Do not launch arbitrary commands or executables without appropriate validation and user authorization.
+
+# 16. MODULE MANAGEMENT SYSTEM
+
+This is one of the most important parts of TempestHome.
+
+Build a modular system that allows functionality to be enabled and disabled independently.
+
+Each module should define:
+
+- Unique identifier.
+- Display name.
+- Description.
+- Version.
+- Required permissions.
+- Dependencies, if any.
+- Available widgets.
+- Available navigation entries.
+- Settings.
+- Data storage requirements.
+
+Users should be able to:
+
+- Enable modules.
+- Disable modules.
+- Configure modules.
+- Reorder modules.
+- Restore default configuration.
+
+When a module is disabled, its data must not automatically be deleted.
+
+If a module is re-enabled, its existing data should still be available.
+
+Do not build an unnecessarily complicated third-party plugin marketplace in the initial version.
+
+Start with a reliable internal modular architecture that can support future extensions.
+
+# 17. TEMPEST ECOSYSTEM INTEGRATION
+
+TempestHome should provide optional integration with the other Tempest applications.
+
+Potential integrations:
+
+**TempestPlayer**
+- Recently played media.
+- Media shortcuts.
+- Playback information where supported.
+
+**TempestDL**
+- Download activity.
+- Recent downloads.
+- Download status where supported.
+
+**TempestRead**
+- Current books.
+- Reading progress.
+- Reading lists.
+
+**TempestEdit**
+- Recent file processing.
+- Quick access to tools.
+- Processing history where supported.
+
+**TempestWatch**
+- Currently watching.
+- Currently reading manga.
+- Recently completed titles.
+- Upcoming releases where supported.
+
+Integration requirements:
+
+- Each integration must be optional.
+- Detect application availability where possible.
+- Avoid hard dependencies.
+- Define clear communication interfaces.
+- Handle missing applications.
+- Handle unavailable services.
+- Respect application permissions.
+
+Do not assume that all Tempest applications share the same database.
+
+Avoid direct database coupling between applications.
+
+Prefer documented APIs, IPC or other appropriate communication mechanisms.
+
+# 18. LOCAL-FIRST STORAGE
+
+TempestHome should work locally without requiring a cloud account.
+
+Store appropriate information locally:
+
+- Tasks.
+- Calendar events.
+- Reminders.
+- Dashboard configuration.
+- Enabled modules.
+- Application shortcuts.
+- Game library.
+- Reading organization.
+- Finance entries.
+- Learning information.
+- User preferences.
+- Theme preferences and custom themes.
+
+Use a reliable database and migrations.
+
+Do not erase existing user data when updating the application.
+
+Design the data model so future synchronization can be introduced.
+
+# 19. OPTIONAL SYNCHRONIZATION AND BACKUP
+
+Cloud synchronization is not required for the initial version.
+
+Plan the architecture to support it later.
+
+Potential future functionality:
+
+- Optional accounts.
+- Device synchronization.
+- Dashboard configuration synchronization.
+- Task synchronization.
+- Calendar synchronization.
+- Module settings synchronization.
+- Theme synchronization.
+- Backup and restoration.
+
+Also implement local export and backup functionality where practical.
+
+Users should retain control of their data.
+
+# 20. SETTINGS
+
+Create a comprehensive settings section.
+
+General:
+- Language.
+- Date format.
+- Time format.
+- Startup behavior.
+
+Appearance:
+- Theme.
+- Layout.
+- Interface preferences.
+
+Dashboard:
+- Widget management.
+- Widget order.
+- Default layout.
+
+Modules:
+- Enable and disable modules.
+- Module configuration.
+- Module preferences.
+
+Notifications:
+- Reminder notifications.
+- Task notifications.
+- Event notifications.
+
+Integrations:
+- Tempest application detection.
+- Integration configuration.
+- Connection status.
+
+Theme Manager:
+- Global theme.
+- Individual application themes.
+- Theme Creator.
+- Theme library.
+- Theme import and export.
+- Theme compatibility.
+
+Data:
+- Backup.
+- Restore.
+- Export.
+- Import.
+
+Privacy:
+- Local data management.
+- Permissions.
+- External connections.
+
+About:
+- Version.
+- Application information.
+- Licenses.
+- Credits.
+
+# 21. TEMPEST THEME SYSTEM — ECOSYSTEM-WIDE REQUIREMENT
+
+This is a major requirement for the entire Tempest ecosystem.
+
+TempestHome must include a centralized theme management system, but the shared theme system must also be implemented by every other Tempest application.
+
+**The goal is that users can create a theme once and use it across all Tempest software.**
+
+The theme system must not be limited to TempestHome.
+
+Applications covered by this requirement:
+
+- TempestHome.
+- TempestPlayer.
+- TempestDL.
+- TempestRead.
+- TempestEdit.
+- TempestWatch.
+- Every future Tempest application.
+
+Each application must support the shared Tempest theme specification.
+
+## 21.1 Global Themes
+
+Users should be able to select a global theme.
+
+When a global theme is active, every compatible Tempest application should use it.
+
+Global theme properties should include:
+
+- Primary colors.
+- Secondary colors.
+- Background colors.
+- Surface colors.
+- Accent colors.
+- Text colors.
+- Border colors.
+- Typography preferences.
+- Component styling tokens.
+- Supported visual effects.
+
+## 21.2 Individual Application Themes
+
+Users must also be able to customize each application independently.
+
+Example:
+
+- TempestHome: Midnight.
+- TempestPlayer: Light.
+- TempestDL: Ocean.
+- TempestRead: Custom Reading Theme.
+- TempestEdit: Dark.
+- TempestWatch: Forest.
+
+Individual overrides must not change other applications.
+
+## 21.3 Theme Modes
+
+Support three configuration modes:
+
+**Global Mode**
+
+One theme applies to all Tempest applications.
+
+**Individual Mode**
+
+Each application can use its own theme.
+
+**Global with Overrides**
+
+A global theme is applied everywhere, but selected applications can override it.
+
+This should be the recommended default configuration.
+
+## 21.4 Shared Theme Specification
+
+Create a common, versioned theme schema.
+
+It should define:
+
+- Theme identifier.
+- Theme name.
+- Theme version.
+- Color palette.
+- Typography.
+- Component styling tokens.
+- Border styles.
+- Corner radii.
+- Supported spacing and density settings.
+- Optional visual effects.
+- Supported theme capabilities.
+
+Applications must be able to interpret the same theme configuration without requiring identical internal UI implementations.
+
+Do not force every Tempest application to use the same programming language, UI framework or component library.
+
+The goal is a consistent shared appearance system, not identical application architecture.
+
+## 21.5 IMPORTANT: ALL TEMPEST APPLICATIONS MUST RECEIVE THE THEME SYSTEM
+
+Do not treat theme support in other Tempest applications as a minor optional future idea.
+
+It is a core ecosystem requirement.
+
+The shared theme specification must be designed so that TempestPlayer, TempestDL, TempestRead, TempestEdit, TempestWatch and all future Tempest applications can implement it.
+
+If the repositories for the other applications are accessible, inspect them and plan the necessary changes.
+
+Do not modify their code blindly or assume that they share the same technology stack.
+
+For each application:
+
+1. Inspect its existing appearance system.
+2. Determine how it can support the shared Tempest theme schema.
+3. Implement an adapter appropriate to its technology stack.
+4. Map shared theme tokens to its actual UI components.
+5. Preserve application-specific settings that are not covered by the shared theme.
+6. Test global theme changes.
+7. Test individual application overrides.
+8. Document compatibility and limitations.
+
+If an application repository is not available, create a clear integration specification and implementation plan for it.
+
+Do not claim that every application supports shared themes until that support has actually been implemented and tested.
+
+## 21.6 Independent Theme Loading
+
+TempestHome must not be required to run for another Tempest application to load its theme.
+
+Each application should independently load its assigned theme configuration.
+
+Theme configuration can be distributed through an appropriate mechanism, such as:
+
+- Shared configuration files.
+- Application settings APIs.
+- IPC.
+- A common theme configuration package.
+- Another secure and suitable local mechanism.
+
+Choose the implementation based on the actual platforms and technologies involved.
+
+Applications should:
+
+- Load their theme at startup.
+- Remember their assigned theme.
+- Detect updated configurations where possible.
+- Apply changes while running when supported.
+- Load the latest configuration after restarting.
+
+If TempestHome is not installed, applications should continue using their last saved theme configuration and their own settings.
+
+## 21.7 Theme Compatibility
+
+Not every application will necessarily support every theme feature.
+
+Define a capability system.
+
+For example:
+
+- Supported colors.
+- Supported typography settings.
+- Supported component styling.
+- Supported transparency.
+- Supported animations or visual effects.
+
+If a property is unsupported:
+
+- Ignore it safely.
+- Preserve the original theme data.
+- Display compatibility information.
+- Avoid breaking the application.
+
+# 22. TEMPEST THEME MANAGER
+
+Build a dedicated Theme Manager inside TempestHome.
+
+The Theme Manager should provide:
+
+- Global theme selection.
+- Individual application theme settings.
+- Global with Overrides configuration.
+- Theme previews.
+- Built-in themes.
+- Custom themes.
+- Imported themes.
+- Recently used themes.
+- Theme compatibility indicators.
+- Theme import and export.
+- Reset to defaults.
+
+Display all known Tempest applications.
+
+For each application show:
+
+- Application name.
+- Installation or availability status where detectable.
+- Current assigned theme.
+- Whether it follows the global theme.
+- Whether it uses an individual override.
+- Theme compatibility status.
+
+Allow users to configure each application separately.
+
+# 23. BUILT-IN TEMPEST THEME CREATOR
+
+TempestHome must include a fully integrated visual Theme Creator.
+
+This is not just a collection of color pickers.
+
+It should allow users to create, customize, preview, save and share complete Tempest themes.
+
+## 23.1 Creating Themes
+
+Users should be able to:
+
+- Create a theme from scratch.
+- Start from a built-in theme.
+- Duplicate an existing theme.
+- Edit an existing custom theme.
+- Rename themes.
+- Save themes.
+- Delete custom themes.
+- Restore previous saved versions where supported.
+
+Never directly modify built-in themes. Create an editable copy instead.
+
+## 23.2 Visual Editor
+
+Include the following customization categories.
+
+**Colors**
+- Main background.
+- Secondary background.
+- Surface colors.
+- Primary accent.
+- Secondary accent.
+- Primary text.
+- Secondary text.
+- Muted text.
+- Borders.
+- Dividers.
+- Buttons.
+- Input fields.
+- Selection states.
+- Hover states.
+- Success states.
+- Warning states.
+- Error states.
+
+**Appearance**
+- Light or dark mode.
+- Corner radius.
+- Border thickness.
+- Component density.
+- Shadow intensity.
+- Transparency where supported.
+- Gradients where supported.
+- Optional visual effects.
+
+**Typography**
+- Font family preferences.
+- Font sizes.
+- Font weights.
+- Heading styles.
+- Body text styles.
+- Monospace font preferences.
+
+Only expose settings that can be represented reliably by the shared theme specification.
+
+## 23.3 Live Preview
+
+The preview should update immediately when a user changes a setting.
+
+Users should not need to save or apply a theme to preview their changes.
+
+Include preview examples containing:
+
+- Navigation.
+- Sidebar.
+- Dashboard widgets.
+- Cards.
+- Buttons.
+- Input fields.
+- Dropdowns.
+- Dialogs.
+- Tables.
+- Lists.
+- Notifications.
+
+Allow users to switch between different preview examples.
+
+Preview changes must never accidentally modify the actual application theme.
+
+## 23.4 Application-Specific Previews
+
+Allow users to preview themes across:
+
+- TempestHome.
+- TempestPlayer.
+- TempestDL.
+- TempestRead.
+- TempestEdit.
+- TempestWatch.
+
+Use application-specific preview templates where possible.
+
+If an application does not yet support the shared theme specification, clearly label its preview as approximate or unavailable.
+
+Never pretend that unsupported properties will work.
+
+## 23.5 Presets and Palettes
+
+Provide useful starting points.
+
+Example presets:
+
+- Dark.
+- Light.
+- Midnight.
+- Ocean.
+- Forest.
+- Sunset.
+- Monochrome.
+- High Contrast.
+
+These are examples, not mandatory fixed designs.
+
+Users should also be able to save reusable color palettes and use them in multiple themes.
+
+## 23.6 Advanced Editor
+
+Provide an advanced editing mode.
+
+Include:
+
+- Hexadecimal color entry.
+- RGB values.
+- HSL values.
+- Transparency.
+- Copy and paste colors.
+- Reset individual tokens.
+- Direct editing of supported theme properties.
+- View and inspect the theme configuration.
+
+Validate all inputs before saving.
+
+Invalid values must never be allowed to break an application's interface.
+
+## 23.7 Accessibility
+
+Include accessibility checks.
+
+Check:
+
+- Text/background contrast.
+- Button contrast.
+- Muted text visibility.
+- Focus indicators.
+- Selection visibility.
+- General readability.
+
+Warn users when combinations may be difficult to read.
+
+Provide suggested alternatives.
+
+Never silently modify the user's theme without permission.
+
+## 23.8 Undo and Reset
+
+Include:
+
+- Undo recent edits.
+- Redo edits.
+- Reset individual properties.
+- Reset to the original preset.
+- Restore the last saved version.
+
+The user should always have a safe way to recover from unwanted edits.
+
+# 24. THEME LIBRARY AND COMMUNITY SHARING
+
+Create a dedicated theme library.
+
+Organize themes into:
+
+- Built-in Themes.
+- My Themes.
+- Imported Themes.
+- Recently Used.
+- Favorites.
+
+Each theme should display:
+
+- Name.
+- Visual preview.
+- Light or dark classification.
+- Creation or modification date.
+- Supported applications.
+- Compatibility information.
+- Current application status.
+
+## 24.1 Theme Import and Export
+
+Users should be able to export a theme into a portable theme file.
+
+The file should include:
+
+- Theme metadata.
+- Theme version.
+- Color palette.
+- Typography settings.
+- Component styling tokens.
+- Supported appearance properties.
+
+Validate imported files before accepting them.
+
+Never execute imported theme files as code.
+
+Handle unsupported versions and unknown properties safely.
+
+## 24.2 Community Themes
+
+Design the theme system so users can share themes with other Tempest users.
+
+The initial implementation should support local theme export and import.
+
+A future community theme gallery or repository may be added.
+
+Potential future features:
+
+- Browse community themes.
+- Download themes.
+- Publish custom themes.
+- Share theme links.
+- Theme previews.
+- Theme ratings or feedback.
+- Theme author information.
+- Theme version history.
+
+Do not make an online marketplace or community server mandatory.
+
+Users must be able to create and share themes without depending on an official Tempest online service.
+
+## 24.3 Theme Security
+
+Imported themes must be treated as data, not executable programs.
+
+Validate:
+
+- File format.
+- Theme schema version.
+- Property types.
+- Color values.
+- Metadata.
+- File size.
+- Supported configuration fields.
+
+Reject malformed or potentially dangerous files.
+
+# 25. APPLYING THEMES
+
+From the Theme Manager and Theme Creator, users should be able to:
+
+- Save without applying.
+- Apply to TempestHome only.
+- Apply to one selected application.
+- Apply globally to all compatible Tempest applications.
+- Apply globally with selected overrides.
+
+Show a preview or confirmation before changing multiple applications.
+
+Preserve previous configurations.
+
+Changing the global theme must not destroy individual overrides.
+
+When switching from Individual Mode to Global Mode, preserve previous individual settings so users can restore them later.
+
+# 26. THEME PERSISTENCE AND SYNCHRONIZATION
+
+Store theme preferences locally.
+
+Remember:
+
+- Global theme.
+- Individual application overrides.
+- Custom themes.
+- Imported themes.
+- Theme configuration mode.
+- Theme compatibility information.
+- Application-specific appearance preferences.
+
+Theme configuration must persist after restarting TempestHome or another Tempest application.
+
+Design the system so future optional synchronization can synchronize themes and preferences between devices.
+
+Do not require cloud synchronization for basic theme functionality.
+
+# 27. TEMPEST ECOSYSTEM INTEGRATION
+
+The Theme Manager should be integrated into TempestHome's overall settings and ecosystem management.
+
+The other Tempest applications should be able to:
+
+- Read the shared theme configuration.
+- Apply their assigned theme.
+- Display their own theme settings.
+- Change their theme independently.
+- Respect global settings when configured to follow them.
+- Respect individual overrides.
+- Continue functioning without TempestHome.
+
+If a user changes a theme inside an individual Tempest application, that application should update its own appearance settings and communicate the preference to the shared configuration system when available.
+
+Avoid conflicting settings and define clear precedence rules.
+
+Recommended precedence:
+
+1. Explicit individual application override.
+2. Global Tempest theme.
+3. Application default theme.
+
+If the application is disconnected from the shared configuration system, it should retain and use its last valid saved configuration.
+
+# 28. DEVELOPMENT ROADMAP
+
+Develop TempestHome in stages.
+
+## Stage 1 — Foundation
+
+- Inspect the project.
+- Establish architecture.
+- Set up persistent local storage.
+- Implement application navigation.
+- Implement settings foundations.
+- Implement module management.
+- Integrate Stitch designs.
+
+## Stage 2 — Dashboard
+
+- Dashboard layout.
+- Widget system.
+- Widget configuration.
+- Rearrangement.
+- Persistence of dashboard preferences.
+
+## Stage 3 — Personal Organization
+
+- Tasks.
+- Priorities.
+- Calendar.
+- Planning.
+- Reminders.
+
+## Stage 4 — Personal Libraries
+
+- Games.
+- Music and media overview.
+- Reading organization.
+- Application shortcuts.
+
+## Stage 5 — Additional Modules
+
+- Finance.
+- Learning.
+- File editing access.
+
+## Stage 6 — Theme Foundation
+
+- Define shared Tempest theme schema.
+- Define theme configuration format.
+- Implement theme loading.
+- Implement global theme preferences.
+- Implement individual application overrides.
+- Implement theme persistence.
+- Implement application compatibility reporting.
+
+## Stage 7 — Theme Manager and Theme Creator
+
+- Theme library.
+- Visual editor.
+- Live previews.
+- Application-specific previews.
+- Presets.
+- Advanced editing.
+- Accessibility checks.
+- Undo and reset.
+- Import and export.
+- Community sharing foundations.
+
+## Stage 8 — Other Tempest Application Theme Integration
+
+Implement the shared theme system in:
+
+- TempestPlayer.
+- TempestDL.
+- TempestRead.
+- TempestEdit.
+- TempestWatch.
+
+Inspect each application independently and implement an appropriate adapter.
+
+Do not assume that all applications use the same framework.
+
+If repositories are accessible, implement and test the integration directly.
+
+If repositories are unavailable, create the integration specification, shared package or configuration contract, and clearly document the remaining work.
+
+## Stage 9 — Tempest Integrations
+
+- TempestPlayer.
+- TempestDL.
+- TempestRead.
+- TempestEdit.
+- TempestWatch.
+
+Implement integrations individually and make sure each one can be disabled independently.
+
+## Stage 10 — Advanced Features
+
+- Backup and restoration.
+- Import and export.
+- Optional synchronization.
+- Additional widgets.
+- Further module customization.
+
+Adjust this roadmap if technical dependencies require a different order.
+
+# 29. TESTING REQUIREMENTS
+
+Test the application throughout development.
+
+For the module system:
+- Enable and disable modules.
+- Verify that disabled modules retain their data.
+- Verify that re-enabled modules restore their configuration.
+
+For the dashboard:
+- Add and remove widgets.
+- Rearrange widgets.
+- Restart the application and verify persistence.
+
+For the theme system:
+- Apply a global theme.
+- Apply individual overrides.
+- Switch between theme modes.
+- Verify persistence after restarting applications.
+- Test theme changes while applications are running where supported.
+- Test unsupported theme properties.
+- Test invalid theme imports.
+- Verify that built-in themes cannot be accidentally overwritten.
+- Verify that each available Tempest application interprets shared theme tokens correctly.
+
+Do not claim ecosystem-wide theme compatibility until each application has been tested.
+
+# 30. DEVELOPMENT RULES
+
+Follow these rules throughout the project:
+
+1. Inspect before modifying.
+2. Preserve existing functionality.
+3. Do not rewrite the project unnecessarily.
+4. Follow the Stitch designs.
+5. Develop incrementally.
+6. Test each completed feature.
+7. Use real persistent data.
+8. Do not leave fake buttons.
+9. Do not implement placeholder functionality and call it complete.
+10. Keep modules independent.
+11. Do not create unnecessary dependencies between Tempest applications.
+12. Keep documentation updated.
+13. Explain important technical decisions.
+14. Avoid unnecessary complexity.
+15. Preserve user data during upgrades.
+16. Keep the shared theme specification versioned and documented.
+17. Do not make other Tempest applications dependent on TempestHome for theme loading.
+18. Do not claim features are implemented when they are only planned.
+
+At the end of each milestone, report:
+
+- What was implemented.
+- Which files were changed.
+- What was tested.
+- What remains incomplete.
+- Any problems encountered.
+- The recommended next step.
+
+Do not attempt to implement the entire application in one massive operation.
+
+Divide work into manageable development milestones.
+
+# 31. FIRST ACTION
+
+Begin by inspecting the existing TempestHome project and available Stitch designs.
+
+Do not immediately rewrite or generate the entire application.
+
+First provide:
+
+1. Project assessment.
+2. Technology stack.
+3. Existing implementation overview.
+4. Stitch design overview.
+5. Missing functionality.
+6. Recommended architecture.
+7. Proposed database structure.
+8. Modular system design.
+9. Shared Tempest theme architecture.
+10. Other application integration plan.
+11. Development roadmap.
+
+After that, start with Stage 1 and implement the foundation.
+
+The ultimate goal is to create a polished, reliable, modular personal dashboard that brings together useful parts of a user's digital life while also providing a unified theme ecosystem across all Tempest applications.
+
+**The most important distinction: TempestHome is optional, but the shared Tempest theme system is an ecosystem-wide standard. Every Tempest application should be able to use themes created and managed through this system, while retaining the ability to operate independently.**

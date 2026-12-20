@@ -1,0 +1,309 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TempestHome — Personal Dashboard</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'status-downloading': '#00E5FF',
+        'status-idle': '#818CF8',
+        'status-paused': '#FEC931',
+        'status-complete': '#34D399',
+        'status-error': '#FF5449',
+        'neon-violet': '#C084FC',
+        'light-primary': '#006875',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#00E5FF',
+        'light-on-primary-container': '#00363D',
+        'light-secondary': '#2D6670',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#B3ECF7',
+        'light-on-secondary-container': '#00363D',
+        'light-tertiary': '#765A00',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#FEC931',
+        'light-on-tertiary-container': '#3E2E00',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F3FBFC',
+        'light-on-background': '#151D1E',
+        'light-surface': '#F3FBFC',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#EDF5F7',
+        'light-surface-container': '#E8EFF1',
+        'light-surface-container-high': '#E2E9EB',
+        'light-surface-container-highest': '#DCE4E5',
+        'light-on-surface': '#151D1E',
+        'light-on-surface-variant': '#3B494C',
+        'light-outline': '#6B7A7D',
+        'light-outline-variant': '#BAC9CC',
+        'dark-primary': '#C3F5FF',
+        'dark-on-primary': '#00363D',
+        'dark-primary-container': '#00E5FF',
+        'dark-on-primary-container': '#00363D',
+        'dark-secondary': '#98D0DA',
+        'dark-on-secondary': '#00363D',
+        'dark-secondary-container': '#11505A',
+        'dark-on-secondary-container': '#D2F7FF',
+        'dark-tertiary': '#FFEAC0',
+        'dark-on-tertiary': '#3E2E00',
+        'dark-tertiary-container': '#FEC931',
+        'dark-on-tertiary-container': '#3E2E00',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#080F11',
+        'dark-on-background': '#DCE4E5',
+        'dark-surface': '#0D1516',
+        'dark-surface-container-lowest': '#080F11',
+        'dark-surface-container-low': '#151D1E',
+        'dark-surface-container': '#192122',
+        'dark-surface-container-high': '#242B2D',
+        'dark-surface-container-highest': '#2E3638',
+        'dark-on-surface': '#DCE4E5',
+        'dark-on-surface-variant': '#BAC9CC',
+        'dark-outline': '#849396',
+        'dark-outline-variant': '#3B494C',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Space Grotesk"', 'sans-serif'],
+        'headline': ['"Space Grotesk"', 'sans-serif'],
+        'title': ['"Space Grotesk"', 'sans-serif'],
+        'body': ['"Ubuntu"', 'sans-serif'],
+        'label': ['"Ubuntu"', 'sans-serif'],
+        'mono': ['"Space Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '16px', letterSpacing: '0.4px', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '700' }],
+        'mono-sm': ['11px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '240ms',
+        'slime-ambient': '4000ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'slime-ambient': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'slime-ambient': 'ease-in-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&amp;family=Ubuntu:wght@400;500;700&amp;family=Space+Mono:wght@400;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    #app-shell { --slime-color: #00E5FF; --ring-speed: 20s; }
+    @keyframes magicRotate { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    .magic-ring-outer { animation: magicRotate var(--ring-speed) linear infinite; transform-box: fill-box; transform-origin: center; }
+    .status-accent-text { color: var(--slime-color); }
+    .status-accent-border { border-color: var(--slime-color); }
+  </style>
+</head>
+<body class="bg-light-background dark:bg-dark-background text-light-on-background dark:text-dark-on-background font-body antialiased">
+
+  <div id="app-shell" class="relative min-h-[1024px] flex" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Left Sidebar (Only Active Modules Shown) -->
+    <aside class="w-64 shrink-0 min-h-[1024px] border-r border-dark-outline-variant bg-dark-surface-container-lowest/95 flex flex-col justify-between p-gutter-md" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col gap-gutter-lg">
+        <div class="flex items-center gap-gutter-sm px-gutter-xs">
+          <div class="w-9 h-9 rounded-md bg-dark-surface-container-high border status-accent-border flex items-center justify-center shrink-0">
+            <svg viewBox="0 0 32 32" class="w-5 h-5" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <path d="M4 21C3 14 9 7 16 7C23 7 29 14 28 21C27 26 22 27 16 27C10 27 5 26 4 21Z" fill="var(--slime-color)" fill-opacity="0.28" stroke="var(--slime-color)" stroke-width="1.8"></path>
+            </svg>
+          </div>
+          <div>
+            <span data-design-text-token="title-md" class="font-headline text-title-md text-dark-on-surface block">TempestHome</span>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm status-accent-text">PERSONAL HUB</span>
+          </div>
+        </div>
+
+        <nav aria-label="TempestHome active modules" class="flex flex-col gap-gutter-xs">
+          <a href="../tempesthome-dashboard/TempestHomeDashboard.html" aria-current="page" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-dark-secondary-container text-dark-on-secondary-container font-medium">
+            <span class="material-symbols-outlined" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">dashboard</span><span>Home Dashboard</span>
+          </a>
+          <a href="../tempesthome-modules/TempestHomeModules.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-dark-on-surface-variant hover:bg-dark-surface-container">
+            <span class="material-symbols-outlined" aria-hidden="true">calendar_month</span><span>Calendar &amp; Tasks</span>
+          </a>
+          <a href="../tempesthome-modules/TempestHomeModules.html#finance" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-dark-on-surface-variant hover:bg-dark-surface-container">
+            <span class="material-symbols-outlined" aria-hidden="true">account_balance_wallet</span><span>Finance</span>
+          </a>
+          <a href="../tempesthome-modules/TempestHomeModules.html#learning" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-dark-on-surface-variant hover:bg-dark-surface-container">
+            <span class="material-symbols-outlined" aria-hidden="true">school</span><span>Learning</span>
+          </a>
+          <a href="../tempestplay-win-home/TempestPlayWinHome.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-dark-on-surface-variant hover:bg-dark-surface-container">
+            <span class="material-symbols-outlined" aria-hidden="true">play_circle</span><span>Music &amp; Media</span>
+          </a>
+          <a href="../tempestread-home/TempestReadHome.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-dark-on-surface-variant hover:bg-dark-surface-container">
+            <span class="material-symbols-outlined" aria-hidden="true">auto_stories</span><span>Reading</span>
+          </a>
+        </nav>
+
+        <div class="pt-gutter-md border-t border-dark-outline-variant flex flex-col gap-gutter-xs">
+          <a href="../tempesthome-setup/TempestHomeSetup.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-xs rounded text-dark-on-surface-variant hover:bg-dark-surface-container">
+            <span class="material-symbols-outlined text-body-md status-accent-text" aria-hidden="true">tune</span>
+            <span class="text-body-md">Manage Modules</span>
+          </a>
+        </div>
+      </div>
+
+      <div class="p-gutter-sm rounded-md bg-dark-surface-container border border-dark-outline-variant font-mono text-mono-sm">
+        <span class="text-dark-on-surface-variant block">Active Modules: <strong class="status-accent-text">6 / 8</strong></span>
+        <span class="text-dark-outline">Local Storage · Sync Off</span>
+      </div>
+    </aside>
+
+    <!-- Main Column -->
+    <div class="flex-1 min-w-0 flex flex-col">
+      <header class="border-b border-dark-outline-variant bg-dark-surface-container-lowest/90 px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md">
+        <div>
+          <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-dark-on-surface">Personal Dashboard</h1>
+          <p class="font-mono text-mono-sm text-dark-on-surface-variant">Friday, Dec 18 · 3 priority tasks · 2 upcoming appointments</p>
+        </div>
+        <button type="button" class="px-gutter-md py-gutter-xs rounded bg-dark-surface-container-high border border-dark-outline-variant text-label-sm text-dark-on-surface">Customize Widgets</button>
+      </header>
+
+      <main class="flex-1 p-gutter-lg flex flex-col gap-gutter-xl">
+        <!-- Installed Tempest Apps Launcher -->
+        <section aria-labelledby="th-apps-heading" class="flex flex-col gap-gutter-sm">
+          <h2 id="th-apps-heading" data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface">Tempest Ecosystem Shortcuts</h2>
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-gutter-md items-stretch">
+            <a href="../tempestdl-dashboard/TempestDL.html" class="p-gutter-md rounded-md bg-dark-surface-container border border-dark-outline-variant hover:border-status-downloading transition-colors duration-state-change flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined status-accent-text" aria-hidden="true">download</span>
+              <div>
+                <p class="font-title text-title-md text-dark-on-surface">TempestDL</p>
+                <p class="font-mono text-mono-sm text-status-complete">3 Active</p>
+              </div>
+            </a>
+            <a href="../tempestplay-win-home/TempestPlayWinHome.html" class="p-gutter-md rounded-md bg-dark-surface-container border border-dark-outline-variant hover:border-status-downloading transition-colors duration-state-change flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-neon-violet" aria-hidden="true">play_circle</span>
+              <div>
+                <p class="font-title text-title-md text-dark-on-surface">TempestPlay</p>
+                <p class="font-mono text-mono-sm text-dark-on-surface-variant">S2 E14 Ready</p>
+              </div>
+            </a>
+            <a href="../tempestread-home/TempestReadHome.html" class="p-gutter-md rounded-md bg-dark-surface-container border border-dark-outline-variant hover:border-status-downloading transition-colors duration-state-change flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined status-accent-text" aria-hidden="true">auto_stories</span>
+              <div>
+                <p class="font-title text-title-md text-dark-on-surface">TempestRead</p>
+                <p class="font-mono text-mono-sm status-accent-text">Vol. 15 · 64%</p>
+              </div>
+            </a>
+            <a href="../tempestedit-dashboard/TempestEditDashboard.html" class="p-gutter-md rounded-md bg-dark-surface-container border border-dark-outline-variant hover:border-status-downloading transition-colors duration-state-change flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-status-paused" aria-hidden="true">handyman</span>
+              <div>
+                <p class="font-title text-title-md text-dark-on-surface">TempestEdit</p>
+                <p class="font-mono text-mono-sm text-dark-on-surface-variant">4 Batch Queued</p>
+              </div>
+            </a>
+          </div>
+        </section>
+
+        <!-- Core Module Overview Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
+          <!-- Upcoming Appointments & Priority Tasks (7 cols) -->
+          <section class="lg:col-span-7 p-gutter-lg rounded-md bg-dark-surface-container border border-dark-outline-variant flex flex-col gap-gutter-md">
+            <div class="flex items-center justify-between">
+              <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-dark-on-surface">Priority Tasks &amp; Appointments</h2>
+              <a href="../tempesthome-modules/TempestHomeModules.html" class="font-mono text-mono-sm status-accent-text hover:underline">Open Planner</a>
+            </div>
+            <div class="flex flex-col gap-gutter-xs">
+              <div class="p-gutter-sm rounded bg-dark-surface-container-lowest border border-status-error/50 flex items-center justify-between gap-gutter-sm">
+                <div>
+                  <p class="font-title text-title-md text-dark-on-surface">Finalize Q4 Budget &amp; Tax Export</p>
+                  <p class="font-mono text-mono-sm text-status-error">HIGH PRIORITY · Due Today 18:00</p>
+                </div>
+                <span class="px-gutter-xs py-0.5 rounded bg-dark-surface-container font-mono text-mono-sm text-dark-on-surface-variant">Finance</span>
+              </div>
+              <div class="p-gutter-sm rounded bg-dark-surface-container-lowest border border-status-downloading/50 flex items-center justify-between gap-gutter-sm">
+                <div>
+                  <p class="font-title text-title-md text-dark-on-surface">Rust Async Chapter 4 Study Session</p>
+                  <p class="font-mono text-mono-sm status-accent-text">19:30 – 20:30 · Calendar Linked</p>
+                </div>
+                <span class="px-gutter-xs py-0.5 rounded bg-dark-surface-container font-mono text-mono-sm text-neon-violet">Learning</span>
+              </div>
+              <div class="p-gutter-sm rounded bg-dark-surface-container-lowest border border-dark-outline-variant flex items-center justify-between gap-gutter-sm">
+                <div>
+                  <p class="font-title text-title-md text-dark-on-surface">Backup Local Tempest Libraries</p>
+                  <p class="font-mono text-mono-sm text-dark-on-surface-variant">Recurring Weekly · Sunday 10:00</p>
+                </div>
+                <span class="px-gutter-xs py-0.5 rounded bg-dark-surface-container font-mono text-mono-sm text-dark-on-surface-variant">System</span>
+              </div>
+            </div>
+          </section>
+
+          <!-- Finance & Learning Summary (5 cols) -->
+          <div class="lg:col-span-5 flex flex-col gap-gutter-lg">
+            <section class="p-gutter-lg rounded-md bg-dark-surface-container border border-dark-outline-variant flex flex-col gap-gutter-sm">
+              <div class="flex items-center justify-between">
+                <h2 data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface">Monthly Finance Summary</h2>
+                <span class="font-mono text-mono-sm text-status-complete tabular-nums">+$1,420 Net</span>
+              </div>
+              <div class="flex justify-between font-mono text-mono-sm text-dark-on-surface-variant tabular-nums">
+                <span>Budget Used: $1,840 / $2,400</span>
+                <span class="status-accent-text">76%</span>
+              </div>
+              <div class="w-full h-1.5 rounded-full bg-dark-surface-container-lowest overflow-hidden">
+                <div class="h-full bg-status-complete" style="width: 76%;"></div>
+              </div>
+            </section>
+
+            <section class="p-gutter-lg rounded-md bg-dark-surface-container border border-dark-outline-variant flex flex-col gap-gutter-sm">
+              <div class="flex items-center justify-between">
+                <h2 data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface">Learning &amp; Reading Activity</h2>
+                <span class="font-mono text-mono-sm text-neon-violet">2 Active</span>
+              </div>
+              <p class="text-body-sm text-dark-on-surface-variant">• Systems Programming (Rust): 68% complete</p>
+              <p class="text-body-sm text-dark-on-surface-variant">• Tensura Vol. 15 (TempestRead): 64% complete</p>
+            </section>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+
+
+</body></html>

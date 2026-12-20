@@ -1,0 +1,387 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TempestHome — Modules &amp; App Hub</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'status-downloading': '#00E5FF',
+        'status-idle': '#818CF8',
+        'status-paused': '#FEC931',
+        'status-complete': '#34D399',
+        'status-error': '#FF5449',
+        'neon-violet': '#C084FC',
+        'light-primary': '#006875',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#00E5FF',
+        'light-on-primary-container': '#00363D',
+        'light-secondary': '#2D6670',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#B3ECF7',
+        'light-on-secondary-container': '#00363D',
+        'light-tertiary': '#765A00',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#FEC931',
+        'light-on-tertiary-container': '#3E2E00',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F3FBFC',
+        'light-on-background': '#151D1E',
+        'light-surface': '#F3FBFC',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#EDF5F7',
+        'light-surface-container': '#E8EFF1',
+        'light-surface-container-high': '#E2E9EB',
+        'light-surface-container-highest': '#DCE4E5',
+        'light-on-surface': '#151D1E',
+        'light-on-surface-variant': '#3B494C',
+        'light-outline': '#6B7A7D',
+        'light-outline-variant': '#BAC9CC',
+        'dark-primary': '#C3F5FF',
+        'dark-on-primary': '#00363D',
+        'dark-primary-container': '#00E5FF',
+        'dark-on-primary-container': '#00363D',
+        'dark-secondary': '#98D0DA',
+        'dark-on-secondary': '#00363D',
+        'dark-secondary-container': '#11505A',
+        'dark-on-secondary-container': '#D2F7FF',
+        'dark-tertiary': '#FFEAC0',
+        'dark-on-tertiary': '#3E2E00',
+        'dark-tertiary-container': '#FEC931',
+        'dark-on-tertiary-container': '#3E2E00',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#080F11',
+        'dark-on-background': '#DCE4E5',
+        'dark-surface': '#0D1516',
+        'dark-surface-container-lowest': '#080F11',
+        'dark-surface-container-low': '#151D1E',
+        'dark-surface-container': '#192122',
+        'dark-surface-container-high': '#242B2D',
+        'dark-surface-container-highest': '#2E3638',
+        'dark-on-surface': '#DCE4E5',
+        'dark-on-surface-variant': '#BAC9CC',
+        'dark-outline': '#849396',
+        'dark-outline-variant': '#3B494C',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Space Grotesk"', 'sans-serif'],
+        'headline': ['"Space Grotesk"', 'sans-serif'],
+        'title': ['"Space Grotesk"', 'sans-serif'],
+        'body': ['"Ubuntu"', 'sans-serif'],
+        'label': ['"Ubuntu"', 'sans-serif'],
+        'mono': ['"Space Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '16px', letterSpacing: '0.4px', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '700' }],
+        'mono-sm': ['11px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '240ms',
+        'slime-ambient': '4000ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'slime-ambient': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'slime-ambient': 'ease-in-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&amp;family=Ubuntu:wght@400;500;700&amp;family=Space+Mono:wght@400;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+    #app-shell { --slime-color: #00E5FF; }
+    .status-accent-text { color: var(--slime-color); }
+    .status-accent-border { border-color: var(--slime-color); }
+  </style>
+</head>
+<body class="bg-light-background dark:bg-dark-background text-light-on-background dark:text-dark-on-background font-body antialiased">
+
+  <div id="app-shell" class="relative min-h-[1024px] flex" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Left Sidebar -->
+    <aside class="w-64 shrink-0 min-h-[1024px] border-r border-dark-outline-variant bg-dark-surface-container-lowest/95 flex flex-col justify-between p-gutter-md" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col gap-gutter-lg">
+        <div class="flex items-center gap-gutter-sm px-gutter-xs">
+          <div class="w-9 h-9 rounded-md bg-dark-surface-container-high border status-accent-border flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined status-accent-text" aria-hidden="true">widgets</span>
+          </div>
+          <div>
+            <span data-design-text-token="title-md" class="font-headline text-title-md text-dark-on-surface block">TempestHome</span>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm status-accent-text">MODULES &amp; HUB</span>
+          </div>
+        </div>
+
+        <nav aria-label="TempestHome module switcher" class="flex flex-col gap-gutter-xs">
+          <a href="../tempesthome-dashboard/TempestHomeDashboard.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-dark-on-surface-variant hover:bg-dark-surface-container">
+            <span class="material-symbols-outlined" aria-hidden="true">dashboard</span><span>Home Dashboard</span>
+          </a>
+          <button type="button" data-hm-tab="calendar" class="hm-nav-btn flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-dark-secondary-container text-dark-on-secondary-container font-medium text-left">
+            <span class="material-symbols-outlined" aria-hidden="true">calendar_month</span><span>Calendar &amp; Tasks</span>
+          </button>
+          <button type="button" data-hm-tab="finance" class="hm-nav-btn flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-dark-on-surface-variant hover:bg-dark-surface-container text-left">
+            <span class="material-symbols-outlined" aria-hidden="true">account_balance_wallet</span><span>Finance</span>
+          </button>
+          <button type="button" data-hm-tab="learning" class="hm-nav-btn flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-dark-on-surface-variant hover:bg-dark-surface-container text-left">
+            <span class="material-symbols-outlined" aria-hidden="true">school</span><span>Learning</span>
+          </button>
+          <button type="button" data-hm-tab="games" class="hm-nav-btn flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-dark-on-surface-variant hover:bg-dark-surface-container text-left">
+            <span class="material-symbols-outlined" aria-hidden="true">sports_esports</span><span>Games</span>
+          </button>
+          <button type="button" data-hm-tab="apps" class="hm-nav-btn flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-dark-on-surface-variant hover:bg-dark-surface-container text-left">
+            <span class="material-symbols-outlined" aria-hidden="true">apps</span><span>App Management</span>
+          </button>
+        </nav>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="flex-1 min-w-0 flex flex-col">
+      <header class="border-b border-dark-outline-variant bg-dark-surface-container-lowest/90 px-gutter-lg py-gutter-md flex items-center justify-between">
+        <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-dark-on-surface">Modules Workspace</h1>
+        <a href="../tempesthome-setup/TempestHomeSetup.html" class="px-gutter-md py-gutter-xs rounded bg-dark-surface-container-high border border-dark-outline-variant text-label-sm text-dark-on-surface">Configure Modules</a>
+      </header>
+
+      <main class="flex-1 p-gutter-lg flex flex-col gap-gutter-lg max-w-6xl">
+        <!-- CALENDAR & TASKS -->
+        <section id="hm-panel-calendar" class="flex flex-col gap-gutter-md">
+          <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+            <div class="flex items-center gap-gutter-md">
+              <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-dark-on-surface">December 2026</h2>
+              <div class="inline-flex rounded bg-dark-surface-container-lowest border border-dark-outline-variant overflow-hidden divide-x divide-dark-outline-variant font-mono text-mono-sm" role="group" aria-label="Calendar view period">
+                <button type="button" data-cal-view="month" class="cal-view-btn px-gutter-sm py-gutter-xs bg-dark-secondary-container text-dark-on-secondary-container font-medium">Month</button>
+                <button type="button" data-cal-view="week" class="cal-view-btn px-gutter-sm py-gutter-xs text-dark-on-surface-variant">Week</button>
+                <button type="button" data-cal-view="day" class="cal-view-btn px-gutter-sm py-gutter-xs text-dark-on-surface-variant">Day</button>
+                <button type="button" data-cal-view="projects" class="cal-view-btn px-gutter-sm py-gutter-xs text-dark-on-surface-variant">Projects</button>
+              </div>
+            </div>
+            <div class="flex items-center gap-gutter-xs">
+              <button type="button" aria-label="Previous month" class="w-8 h-8 rounded bg-dark-surface-container border border-dark-outline-variant text-dark-on-surface flex items-center justify-center"><span class="material-symbols-outlined text-body-md" aria-hidden="true">chevron_left</span></button>
+              <button type="button" aria-label="Next month" class="w-8 h-8 rounded bg-dark-surface-container border border-dark-outline-variant text-dark-on-surface flex items-center justify-center"><span class="material-symbols-outlined text-body-md" aria-hidden="true">chevron_right</span></button>
+              <button type="button" class="px-gutter-md py-gutter-xs rounded bg-dark-primary-container text-dark-on-primary-container text-label-sm font-medium">+ New Event / Task</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
+            <!-- Left 8 cols: Interactive Month Calendar Grid -->
+            <div class="lg:col-span-8 p-gutter-md rounded-md bg-dark-surface-container border border-dark-outline-variant flex flex-col gap-gutter-sm">
+              <div class="grid grid-cols-7 gap-gutter-xs font-mono text-mono-sm text-dark-on-surface-variant text-center pb-gutter-xs border-b border-dark-outline-variant">
+                <span>MON</span><span>TUE</span><span>WED</span><span>THU</span><span>FRI</span><span>SAT</span><span>SUN</span>
+              </div>
+
+              <div class="grid grid-cols-7 gap-gutter-xs font-mono text-mono-sm">
+                <div class="min-h-20 p-gutter-xs rounded bg-dark-surface-container-lowest/50 text-dark-outline">30</div>
+                <div class="min-h-20 p-gutter-xs rounded bg-dark-surface-container-lowest border border-dark-outline-variant text-dark-on-surface">1</div>
+                <div class="min-h-20 p-gutter-xs rounded bg-dark-surface-container-lowest border border-dark-outline-variant text-dark-on-surface">2</div>
+                <div class="min-h-20 p-gutter-xs rounded bg-dark-surface-container-lowest border border-dark-outline-variant text-dark-on-surface flex flex-col justify-between">
+                  <span>3</span>
+                  <span class="px-1 py-0.5 rounded bg-dark-secondary-container text-status-downloading truncate">TempestSync</span>
+                </div>
+                <div class="min-h-20 p-gutter-xs rounded bg-dark-surface-container-lowest border border-dark-outline-variant text-dark-on-surface">4</div>
+                <div class="min-h-20 p-gutter-xs rounded bg-dark-surface-container-lowest border border-dark-outline-variant text-dark-on-surface">5</div>
+                <div class="min-h-20 p-gutter-xs rounded bg-dark-surface-container-lowest border border-dark-outline-variant text-dark-on-surface flex flex-col justify-between">
+                  <span>6</span>
+                  <span class="px-1 py-0.5 rounded bg-dark-surface-container text-dark-on-surface-variant truncate">Backup</span>
+                </div>
+
+                <div class="min-h-20 p-gutter-xs rounded bg-dark-surface-container-lowest border border-dark-outline-variant text-dark-on-surface">7</div>
+                <div class="min-h-20 p-gutter-xs rounded bg-dark-surface-container-lowest border border-dark-outline-variant text-dark-on-surface">8</div>
+                <div class="min-h-20 p-gutter-xs rounded bg-dark-surface-container-lowest border border-dark-outline-variant text-dark-on-surface">9</div>
+                <div class="min-h-20 p-gutter-xs rounded bg-dark-surface-container-lowest border border-dark-outline-variant text-dark-on-surface flex flex-col justify-between">
+                  <span>10</span>
+                  <span class="px-1 py-0.5 rounded bg-dark-surface-container text-neon-violet truncate">Rust Study</span>
+                </div>
+                <div class="min-h-20 p-gutter-xs rounded bg-dark-surface-container-lowest border border-dark-outline-variant text-dark-on-surface">11</div>
+                <div class="min-h-20 p-gutter-xs rounded bg-dark-surface-container-lowest border border-dark-outline-variant text-dark-on-surface">12</div>
+                <div class="min-h-20 p-gutter-xs rounded bg-dark-surface-container-lowest border border-dark-outline-variant text-dark-on-surface">13</div>
+
+                <div class="min-h-20 p-gutter-xs rounded bg-dark-surface-container-lowest border border-dark-outline-variant text-dark-on-surface">14</div>
+                <div class="min-h-20 p-gutter-xs rounded bg-dark-surface-container-lowest border border-dark-outline-variant text-dark-on-surface">15</div>
+                <div class="min-h-20 p-gutter-xs rounded bg-dark-surface-container-lowest border border-dark-outline-variant text-dark-on-surface flex flex-col justify-between">
+                  <span>16</span>
+                  <span class="px-1 py-0.5 rounded bg-dark-surface-container text-status-complete truncate">Payday</span>
+                </div>
+                <div class="min-h-20 p-gutter-xs rounded bg-dark-surface-container-lowest border border-dark-outline-variant text-dark-on-surface">17</div>
+                <div class="min-h-20 p-gutter-xs rounded bg-dark-secondary-container/40 border-2 border-status-downloading text-dark-on-surface flex flex-col justify-between">
+                  <span class="status-accent-text font-bold">18 · TODAY</span>
+                  <span class="px-1 py-0.5 rounded bg-dark-surface-container text-status-error truncate">Q4 Budget</span>
+                </div>
+                <div class="min-h-20 p-gutter-xs rounded bg-dark-surface-container-lowest border border-dark-outline-variant text-dark-on-surface">19</div>
+                <div class="min-h-20 p-gutter-xs rounded bg-dark-surface-container-lowest border border-dark-outline-variant text-dark-on-surface flex flex-col justify-between">
+                  <span>20</span>
+                  <span class="px-1 py-0.5 rounded bg-dark-surface-container text-dark-on-surface-variant truncate">Backup</span>
+                </div>
+
+                <div class="min-h-20 p-gutter-xs rounded bg-dark-surface-container-lowest border border-dark-outline-variant text-dark-on-surface">21</div>
+                <div class="min-h-20 p-gutter-xs rounded bg-dark-surface-container-lowest border border-dark-outline-variant text-dark-on-surface">22</div>
+                <div class="min-h-20 p-gutter-xs rounded bg-dark-surface-container-lowest border border-dark-outline-variant text-dark-on-surface flex flex-col justify-between">
+                  <span>23</span>
+                  <span class="px-1 py-0.5 rounded bg-dark-surface-container text-neon-violet truncate">Review</span>
+                </div>
+                <div class="min-h-20 p-gutter-xs rounded bg-dark-surface-container-lowest border border-dark-outline-variant text-dark-on-surface">24</div>
+                <div class="min-h-20 p-gutter-xs rounded bg-dark-surface-container-lowest border border-dark-outline-variant text-dark-on-surface">25</div>
+                <div class="min-h-20 p-gutter-xs rounded bg-dark-surface-container-lowest border border-dark-outline-variant text-dark-on-surface">26</div>
+                <div class="min-h-20 p-gutter-xs rounded bg-dark-surface-container-lowest border border-dark-outline-variant text-dark-on-surface">27</div>
+              </div>
+            </div>
+
+            <!-- Right 4 cols: Selected Day & Priority Tasks -->
+            <div class="lg:col-span-4 flex flex-col gap-gutter-md">
+              <div class="p-gutter-md rounded-md bg-dark-surface-container border border-dark-outline-variant flex flex-col gap-gutter-sm">
+                <span class="font-mono text-mono-sm status-accent-text">FRI DEC 18 · SCHEDULE</span>
+                <div class="p-gutter-sm rounded bg-dark-surface-container-lowest border border-status-error/50">
+                  <p class="font-title text-title-md text-dark-on-surface">Finalize Q4 Budget</p>
+                  <p class="font-mono text-mono-sm text-status-error">18:00 · Linked Task · HIGH</p>
+                </div>
+                <div class="p-gutter-sm rounded bg-dark-surface-container-lowest border border-status-downloading/50">
+                  <p class="font-title text-title-md text-dark-on-surface">Rust Async Study Session</p>
+                  <p class="font-mono text-mono-sm status-accent-text">19:30 – 20:30 · Learning</p>
+                </div>
+              </div>
+
+              <div class="p-gutter-md rounded-md bg-dark-surface-container border border-dark-outline-variant flex flex-col gap-gutter-xs">
+                <span class="font-mono text-mono-sm text-neon-violet">PRIORITY TASKS (3)</span>
+                <p class="text-body-sm text-status-error">[HIGH] Submit Q4 Tax Summary</p>
+                <p class="text-body-sm status-accent-text">[MEDIUM] Review TempestRead Sync</p>
+                <p class="text-body-sm text-dark-on-surface-variant">[LOW] Organize Game Covers</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- FINANCE -->
+        <section id="hm-panel-finance" hidden class="flex flex-col gap-gutter-md">
+          <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-dark-on-surface">Finance &amp; Budgets</h2>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-gutter-md">
+            <div class="p-gutter-md rounded-md bg-dark-surface-container border border-dark-outline-variant">
+              <span class="font-mono text-mono-sm text-dark-on-surface-variant">Monthly Income</span>
+              <p class="font-headline text-headline-lg text-status-complete tabular-nums">$4,250.00</p>
+            </div>
+            <div class="p-gutter-md rounded-md bg-dark-surface-container border border-dark-outline-variant">
+              <span class="font-mono text-mono-sm text-dark-on-surface-variant">Actual Expenses</span>
+              <p class="font-headline text-headline-lg text-dark-on-surface tabular-nums">$1,840.00</p>
+            </div>
+            <div class="p-gutter-md rounded-md bg-dark-surface-container border border-dark-outline-variant">
+              <span class="font-mono text-mono-sm text-dark-on-surface-variant">Savings Goal</span>
+              <p class="font-headline text-headline-lg status-accent-text tabular-nums">82%</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- LEARNING -->
+        <section id="hm-panel-learning" hidden class="flex flex-col gap-gutter-md">
+          <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-dark-on-surface">Learning Plans &amp; Subjects</h2>
+          <div class="p-gutter-md rounded-md bg-dark-surface-container border border-dark-outline-variant flex items-center justify-between">
+            <div>
+              <p class="font-title text-title-md text-dark-on-surface">Systems Programming (Rust)</p>
+              <p class="font-mono text-mono-sm status-accent-text">17 / 25 lessons · 9 study notes</p>
+            </div>
+            <span class="font-mono text-mono-sm text-status-complete">68%</span>
+          </div>
+        </section>
+
+        <!-- GAMES -->
+        <section id="hm-panel-games" hidden class="flex flex-col gap-gutter-md">
+          <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-dark-on-surface">Personal Game Library</h2>
+          <div class="p-gutter-md rounded-md bg-dark-surface-container border border-dark-outline-variant flex items-center justify-between">
+            <div>
+              <p class="font-title text-title-md text-dark-on-surface">That Time I Got Reincarnated as a Slime: ISEKAI Chronicles</p>
+              <p class="font-mono text-mono-sm text-dark-on-surface-variant">Installed · 42.6h played</p>
+            </div>
+            <button type="button" class="px-gutter-md py-gutter-xs rounded bg-dark-primary-container text-dark-on-primary-container text-label-sm font-medium">Launch</button>
+          </div>
+        </section>
+
+        <!-- APP MANAGEMENT -->
+        <section id="hm-panel-apps" hidden class="flex flex-col gap-gutter-md">
+          <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-dark-on-surface">Installed Tempest Applications &amp; Integrations</h2>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+            <div class="p-gutter-md rounded-md bg-dark-surface-container border border-status-downloading/60 flex items-center justify-between">
+              <div>
+                <p class="font-title text-title-md text-dark-on-surface">TempestRead v2.1</p>
+                <p class="font-mono text-mono-sm text-status-complete">Connected · Reading Module</p>
+              </div>
+              <a href="../tempestread-home/TempestReadHome.html" class="px-gutter-sm py-gutter-xs rounded bg-dark-surface-container-high border border-dark-outline-variant text-label-sm text-dark-on-surface">Open</a>
+            </div>
+            <div class="p-gutter-md rounded-md bg-dark-surface-container border border-status-downloading/60 flex items-center justify-between">
+              <div>
+                <p class="font-title text-title-md text-dark-on-surface">TempestEdit v1.8</p>
+                <p class="font-mono text-mono-sm text-status-complete">Connected · Editing Module</p>
+              </div>
+              <a href="../tempestedit-dashboard/TempestEditDashboard.html" class="px-gutter-sm py-gutter-xs rounded bg-dark-surface-container-high border border-dark-outline-variant text-label-sm text-dark-on-surface">Open</a>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const btns = document.querySelectorAll('.hm-nav-btn');
+      const panels = ['calendar', 'finance', 'learning', 'games', 'apps'];
+      btns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const t = btn.getAttribute('data-hm-tab');
+          btns.forEach((b) => {
+            b.classList.remove('bg-dark-secondary-container', 'text-dark-on-secondary-container', 'font-medium');
+            b.classList.add('text-dark-on-surface-variant');
+          });
+          btn.classList.add('bg-dark-secondary-container', 'text-dark-on-secondary-container', 'font-medium');
+          btn.classList.remove('text-dark-on-surface-variant');
+          panels.forEach((p) => {
+            const el = document.getElementById('hm-panel-' + p);
+            if (el) el.hidden = p !== t;
+          });
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>

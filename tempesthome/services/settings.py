@@ -1,0 +1,60 @@
+"""User preferences, stored as JSON values. Unknown keys and wrong types are refused."""
+
+from __future__ import annotations
+
+import json
+from datetime import datetime, timezone
+from typing import Any
+
+from tempesthome.core.errors import AppError
+from tempesthome.storage.database import Database
+
+DEFAULTS: dict[str, Any] = {
+    "setup_done": False,
+    "date_format": "weekday-day-month",   # Friday, 18 December
+    "time_format": "24h",
+    "week_start": "monday",
+    "start_page": "dashboard",
+    "keep_in_tray": True,                 # closing the window keeps the taskbar icon
+    "motion": True,                       # animated theme backgrounds
+}
+CHOICES: dict[str, tuple[Any, ...]] = {
+    "date_format": ("weekday-day-month", "weekday-month-day", "iso"),
+    "time_format": ("24h", "12h"),
+    "week_start": ("monday", "sunday"),
+    "start_page": ("dashboard", "apps", "themes"),
+}
+
+
+def now() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+class Settings:
+    def __init__(self, db: Database) -> None:
+        self._db = db
+
+    def all(self) -> dict[str, Any]:
+        values = dict(DEFAULTS)
+        for row in self._db.rows("SELECT key, value FROM settings"):
+            if row["key"] in DEFAULTS:
+                try:
+                    values[row["key"]] = json.loads(row["value"])
+                except ValueError:
+                    pass
+        return values
+
+    def get(self, key: str) -> Any:
+        return self.all()[key]
+
+    def set(self, key: str, value: Any) -> dict[str, Any]:
+        if key not in DEFAULTS:
+            raise AppError(f"Unknown setting: {key}")
+        if type(value) is not type(DEFAULTS[key]):
+            raise AppError(f"Wrong value for {key}")
+        if key in CHOICES and value not in CHOICES[key]:
+            raise AppError(f"Wrong value for {key}")
+        self._db.run("INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?) "
+                     "ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at",
+                     key, json.dumps(value), now())
+        return self.all()
