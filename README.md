@@ -74,4 +74,6 @@ Specification       product specification
 
 ## License
 
-Not chosen yet.
+TempestHome is free software under the [GNU General Public License, version 3](LICENSE).
+
+Interface icons: Material Symbols (Apache License 2.0, `tempesthome/ui/fonts/MaterialSymbols-LICENSE.txt`). Fonts come from TempestThemes and keep their own licenses.
