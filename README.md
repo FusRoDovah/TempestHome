@@ -26,6 +26,7 @@ Tests:
 |---|---|
 | Setup | First start: choose modules, date and time format, and a theme with a live preview. Can be skipped. |
 | Dashboard | Clock, shortcuts to the Tempest apps, the current theme, active modules. |
+| Tasks, Calendar, Reminders | Module “Calendar & Tasks”: tasks with priorities, due dates, categories, tags, subtasks and repetition; views, search and filters. Calendar with month, week, day and agenda views, repeating appointments and task deadlines. Reminders with snoozing, linked to tasks or appointments; Windows notifications while Home runs. Times are the local time of this computer. |
 | Applications | Finds installed Tempest apps, installs and updates them from GitHub Releases, uninstalls the ones it installed, locates manually installed ones. |
 | Theme Manager | Theme modes (global with overrides, global, individual), the theme for each app, the theme library, import, export and favorites. |
 | Modules | Switch parts of Home on and off and reorder them. Planned modules are shown but cannot be switched on yet. |

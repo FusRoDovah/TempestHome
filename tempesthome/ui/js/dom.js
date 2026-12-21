@@ -19,11 +19,12 @@ export function icon(name, filled = false) {
   return h('span', { class: filled ? 'icon filled' : 'icon', 'aria-hidden': 'true' }, name);
 }
 
-export function toast(text, error = false) {
+export function toast(text, error = false, link = null) {
   const box = h('div', { class: error ? 'toast error' : 'toast', role: error ? 'alert' : 'status' },
-    icon(error ? 'error' : 'check_circle'), h('div', {}, text));
+    icon(error ? 'error' : link ? 'notifications_active' : 'check_circle'), h('div', {}, text),
+    link && h('a', { class: 'btn small', href: link, onclick: () => box.remove() }, 'Open'));
   document.getElementById('toasts').append(box);
-  setTimeout(() => box.remove(), error ? 7000 : 3500);
+  setTimeout(() => box.remove(), error || link ? 9000 : 3500);
 }
 
 /** Runs work and shows its error as a toast. Returns undefined on failure. */
@@ -66,4 +67,65 @@ export function segmented(options, value, onchange, label) {
 export function bytes(n) {
   if (!n) return '0 MB';
   return n >= 1e9 ? `${(n / 1e9).toFixed(2)} GB` : `${(n / 1e6).toFixed(1)} MB`;
+}
+
+/**
+ * A dialog with a form. `submit` runs on the main button; the dialog only closes when it returns
+ * something other than undefined (so a refused value keeps what the user typed). Other buttons:
+ * `extra: [{ label, danger, run }]`, each closing with what `run` returns (undefined keeps it open).
+ * Resolves with the result, or null when cancelled.
+ */
+export function formDialog({ title, body = [], confirm = 'Save', submit, extra = [], wide = false }) {
+  return new Promise((resolve) => {
+    const previous = document.activeElement;
+    let busy = false;
+    const close = (answer) => { scrim.remove(); document.removeEventListener('keydown', keys); previous?.focus?.(); resolve(answer); };
+    const run = async (work) => {
+      if (busy) return;
+      busy = true;
+      try {
+        const result = await attempt(work);
+        if (result !== undefined) close(result);
+      } finally { busy = false; }
+    };
+    const form = h('form', { class: 'stack', onsubmit: (e) => { e.preventDefault(); run(submit); } }, ...[body].flat());
+    const buttons = h('div', { class: 'actions' },
+      extra.map((b) => h('button', { type: 'button', class: b.danger ? 'btn ghost danger-text' : 'btn ghost', onclick: () => run(b.run) }, b.icon && icon(b.icon), b.label)),
+      h('span', { class: 'grow' }),
+      h('button', { type: 'button', class: 'btn', onclick: () => close(null) }, 'Cancel'),
+      h('button', { type: 'button', class: 'btn primary', onclick: () => run(submit) }, confirm));
+    const scrim = h('div', { class: 'scrim', onclick: (e) => { if (e.target === scrim) close(null); } },
+      h('div', { class: wide ? 'dialog wide' : 'dialog', role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
+        h('h2', {}, title), form, buttons));
+    const keys = (e) => { if (e.key === 'Escape') close(null); };
+    document.addEventListener('keydown', keys);
+    document.body.append(scrim);
+    (form.querySelector('input, textarea, select') || buttons.lastChild).focus();
+  });
+}
+
+/** A labelled form field around an input. */
+export function field(label, control, hint) {
+  return h('label', { class: 'field' }, h('span', {}, label), control, hint && h('span', { class: 'mono faint' }, hint));
+}
+
+export function select(options, value, attrs = {}) {
+  return h('select', attrs, options.map(([key, text]) => h('option', { value: key, selected: String(key) === String(value ?? '') ? true : null }, text)));
+}
+
+export function inputOf(type, value, attrs = {}) {
+  const el = h('input', { type, ...attrs });
+  el.value = value ?? '';
+  return el;
+}
+
+export function textArea(value, attrs = {}) {
+  const el = h('textarea', { rows: 3, ...attrs });
+  el.value = value ?? '';
+  return el;
+}
+
+/** A list from which suggestions for an input come (categories, tags). */
+export function suggestions(id, values) {
+  return h('datalist', { id }, values.map((v) => h('option', { value: v })));
 }

@@ -6,6 +6,8 @@ import logging
 import os
 import subprocess
 import sys
+import threading
+from datetime import datetime
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -19,6 +21,7 @@ from tempesthome.core.paths import programs_dir
 from tempesthome.services.apps import Apps
 from tempesthome.services.installer import Installer, newer
 from tempesthome.services.modules import Modules
+from tempesthome.services.planner import Planner
 from tempesthome.services.settings import Settings
 from tempesthome.services.themes import Themes
 from tempesthome.storage.database import Database
@@ -38,26 +41,52 @@ class Api:
         self._settings = Settings(self._db)
         self._modules = Modules(self._db)
         self._apps = Apps(self._db)
+        self._planner = Planner(self._db)
         self._themes = themes or Themes()
         self._installer = installer or Installer(folder, self._installed)
         self._choose_file = choose_file
         self._save_file = save_file
         self._theme_stamp = 0
         self._watcher: ConfigWatcher | None = None
+        self._stop = threading.Event()
 
     def _installed(self, app_id: str, exe: Path, version: str) -> None:
         self._apps.record(app_id, exe, version, "installed")
 
-    def _start(self, on_theme: Callable[[], None] | None = None) -> None:
-        """Watch the shared theme config, so changes made in any Tempest app show up here at once."""
+    def _start(self, on_theme: Callable[[], None] | None = None,
+               on_notice: Callable[[dict], None] | None = None) -> None:
+        """Watch the shared theme config, so changes made in any Tempest app show up here at once,
+        and announce due reminders, tasks and appointments."""
         def changed(_resolved) -> None:
             self._theme_stamp += 1
             if on_theme:
                 on_theme()
         self._watcher = ConfigWatcher(self._themes.store, changed)
         self._watcher.start()
+        if on_notice:
+            threading.Thread(target=self._announce, args=(on_notice,), daemon=True, name="notices").start()
+
+    def _notices(self) -> list[dict]:
+        """Due things not announced before, as the settings and the enabled modules allow."""
+        s = self._settings.all()
+        if "tasks" not in self._modules.enabled_ids():
+            return []
+        return self._planner.due_notices(datetime.now(), tasks=s["notify_tasks"], events=s["notify_events"],
+                                         reminders=s["notify_reminders"], lead_minutes=s["event_lead"])
+
+    def _announce(self, on_notice: Callable[[dict], None]) -> None:
+        """Looks shortly after the start (things that came due while TempestHome was closed), then every 30 s."""
+        pause = 2
+        while not self._stop.wait(pause):
+            pause = 30
+            try:
+                for notice in self._notices():
+                    on_notice(notice)
+            except Exception:  # noqa: BLE001 - a broken notice must never stop the program
+                log.exception("Announcing failed")
 
     def _close(self) -> None:
+        self._stop.set()
         if self._watcher:
             self._watcher.stop()
         self._db.close()
@@ -106,6 +135,57 @@ class Api:
             os.startfile(folder)  # noqa: S606 - a folder of our own
         else:
             subprocess.Popen(["xdg-open", str(folder)])
+
+    # planner: tasks, calendar, reminders -----------------------------------------------------------
+    def planner(self) -> dict[str, Any]:
+        return self._planner.state()
+
+    def task_save(self, task: dict) -> dict[str, Any]:
+        saved = self._planner.task_save(task)
+        return {"saved": saved, **self._planner.state()}
+
+    def task_done(self, task: str, done: bool) -> dict[str, Any]:
+        self._planner.task_done(task, bool(done))
+        return self._planner.state()
+
+    def task_delete(self, task: str) -> dict[str, Any]:
+        self._planner.task_delete(task)
+        return self._planner.state()
+
+    def event_save(self, event: dict) -> dict[str, Any]:
+        saved = self._planner.event_save(event)
+        return {"saved": saved, **self._planner.state()}
+
+    def event_delete(self, event: str) -> dict[str, Any]:
+        self._planner.event_delete(event)
+        return self._planner.state()
+
+    def event_skip(self, event: str, day: str) -> dict[str, Any]:
+        self._planner.event_skip(event, day)
+        return self._planner.state()
+
+    def calendar(self, first: str, last: str) -> list[dict]:
+        return self._planner.occurrences(first, last)
+
+    def reminder_save(self, reminder: dict) -> dict[str, Any]:
+        saved = self._planner.reminder_save(reminder)
+        return {"saved": saved, **self._planner.state()}
+
+    def reminder_done(self, reminder: str) -> dict[str, Any]:
+        self._planner.reminder_done(reminder)
+        return self._planner.state()
+
+    def reminder_reopen(self, reminder: str) -> dict[str, Any]:
+        self._planner.reminder_reopen(reminder)
+        return self._planner.state()
+
+    def reminder_snooze(self, reminder: str, minutes: int) -> dict[str, Any]:
+        self._planner.reminder_snooze(reminder, minutes)
+        return self._planner.state()
+
+    def reminder_delete(self, reminder: str) -> dict[str, Any]:
+        self._planner.reminder_delete(reminder)
+        return self._planner.state()
 
     # modules ------------------------------------------------------------------------------------
     def modules(self) -> list[dict]:

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ctypes
+import json
 import logging
 import os
 import sys
@@ -83,7 +84,16 @@ def main() -> None:
             except Exception:  # noqa: BLE001 - the window may be closing
                 log.debug("Theme change not delivered", exc_info=True)
 
-    api._start(on_theme=theme_changed)
+    def notice(item: dict) -> None:
+        """A due reminder, task or appointment: a Windows notification, and a message in the open window."""
+        tray.notify(item["title"], item["text"])
+        if window is not None:
+            try:
+                window.evaluate_js(f"window.tempestNotice && window.tempestNotice({json.dumps(item)})")
+            except Exception:  # noqa: BLE001 - the window may be closing
+                log.debug("Notice not shown in the window", exc_info=True)
+
+    api._start(on_theme=theme_changed, on_notice=notice)
     window = webview.create_window(APP_NAME, server.url, width=1400, height=920, min_size=(980, 640),
                                    background_color="#080F11", text_select=True, hidden=hidden)
     window.events.shown += lambda: tray.attach(window.native)

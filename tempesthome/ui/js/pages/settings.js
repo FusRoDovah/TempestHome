@@ -37,7 +37,10 @@ export async function settings(view) {
           formatDate(now, s)),
         line('Time format', segmented([['24h', '24-hour'], ['12h', '12-hour']], s.time_format, (v) => set('time_format', v), 'Time format'), formatTime(now, s)),
         line('Start page', h('select', { 'aria-label': 'Start page', onchange: (e) => set('start_page', e.target.value) },
-          [['dashboard', 'Dashboard'], ['apps', 'Applications'], ['themes', 'Theme Manager']].map(([k, t]) => h('option', { value: k, selected: k === s.start_page ? true : null }, t))))),
+          [['dashboard', 'Dashboard'], ['tasks', 'Tasks'], ['calendar', 'Calendar'], ['reminders', 'Reminders'], ['apps', 'Applications'], ['themes', 'Theme Manager']]
+            .map(([k, t]) => h('option', { value: k, selected: k === s.start_page ? true : null }, t))),
+          'Pages of modules that are switched off open the dashboard instead.'),
+        line('Week starts on', segmented([['monday', 'Monday'], ['sunday', 'Sunday']], s.week_start, (v) => set('week_start', v), 'Week starts on'))),
       section('Startup & taskbar', 'rocket_launch',
         line('Keep running in the taskbar when the window is closed', switchButton(s.keep_in_tray, '', (v) => set('keep_in_tray', v)),
           'The TempestHome icon next to the clock opens any installed Tempest app with a right-click.'),

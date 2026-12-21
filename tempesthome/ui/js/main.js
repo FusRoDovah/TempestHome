@@ -9,24 +9,29 @@ import { apps } from './pages/apps.js';
 import { themes } from './pages/themes.js';
 import { modules } from './pages/modules.js';
 import { settings } from './pages/settings.js';
+import { tasks } from './pages/tasks.js';
+import { calendar } from './pages/calendar.js';
+import { reminders } from './pages/reminders.js';
 
 // A page gets a "view" to draw itself into and may return a function that cleans up.
-const PAGES = { dashboard, apps, themes, modules, settings };
+const PAGES = { dashboard, apps, themes, modules, settings, tasks, calendar, reminders };
 const TOOLS = [['themes', 'palette', 'Theme Manager'], ['modules', 'tune', 'Manage Modules'], ['settings', 'settings', 'Settings']];
 
 export const app = { boot: null };
 let cleanup = null;
 let turn = 0;
 
-function enabled(id) {
-  return app.boot.modules.some((m) => m.id === id && m.enabled);
+/** A page of a switched-off module is not shown; the dashboard is shown instead. */
+function allowed(name) {
+  const owner = app.boot.modules.find((m) => m.nav.some((n) => n.page === name));
+  return !owner || owner.enabled;
 }
 
 function navigation(active) {
   const entries = [];
   for (const module of app.boot.modules) {
     if (!module.enabled) continue;
-    for (const nav of module.nav) entries.push([nav.page, module.icon, nav.label]);
+    for (const nav of module.nav) entries.push([nav.page, nav.icon, nav.label]);
   }
   const link = ([page, symbol, label]) => h('a', { href: `#/${page}`, 'aria-current': page === active ? 'page' : null, title: label },
     icon(symbol), h('span', {}, label));
@@ -41,8 +46,8 @@ function navigation(active) {
 
 function page() {
   const name = location.hash.replace(/^#\/?/, '').split(/[/?]/)[0];
-  if (name === 'apps' && !enabled('applications')) return 'dashboard';
-  return PAGES[name] ? name : app.boot.settings.start_page;
+  const wanted = PAGES[name] ? name : app.boot.settings.start_page;
+  return PAGES[wanted] && allowed(wanted) ? wanted : 'dashboard';
 }
 
 export async function show() {
@@ -110,6 +115,12 @@ async function start() {
   document.getElementById('shell').hidden = false;
   await show();
 }
+
+// Python calls this when a reminder, task or appointment is due (the Windows notification is shown too).
+window.tempestNotice = (item) => {
+  const where = { reminder: '#/reminders', task: '#/tasks', event: '#/calendar' }[item.kind];
+  toast(`${item.title} — ${item.text}`, false, where);
+};
 
 window.addEventListener('hashchange', () => { if (app.boot?.settings.setup_done) show(); });
 start();

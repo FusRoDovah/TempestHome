@@ -31,7 +31,7 @@ class Module:
     permissions: tuple[str, ...] = ()
     dependencies: tuple[str, ...] = ()
     widgets: tuple[Widget, ...] = ()
-    nav: tuple[tuple[str, str], ...] = ()   # (page, label)
+    nav: tuple[tuple[str, ...], ...] = ()   # (page, label) or (page, label, icon)
     settings: dict = field(default_factory=dict)
     storage: tuple[str, ...] = ()           # database tables the module owns
 
@@ -46,6 +46,12 @@ MODULES: tuple[Module, ...] = (
            widgets=(Widget("tempest-apps", "Tempest apps"),),
            nav=(("apps", "Applications"),), storage=("installs",)),
     Module("tasks", "Calendar & Tasks", "Appointments, tasks, priorities and reminders.", "calendar_month",
+           available=True, permissions=("notifications",),
+           widgets=(Widget("today", "Today's tasks"), Widget("priorities", "Important priorities"),
+                    Widget("agenda", "Upcoming appointments"), Widget("reminders", "Upcoming reminders"),
+                    Widget("week", "Weekly overview")),
+           nav=(("tasks", "Tasks", "task_alt"), ("calendar", "Calendar", "calendar_month"), ("reminders", "Reminders", "notifications")),
+           settings={"notify_reminders": True, "notify_tasks": True, "notify_events": True, "event_lead": 10},
            storage=("tasks", "events", "reminders")),
     Module("finance", "Finance", "Budgets, income, expenses and savings goals.", "account_balance_wallet",
            storage=("transactions", "budgets", "savings_goals")),
@@ -72,5 +78,5 @@ def describe(module: Module) -> dict:
         "default_on": module.default_on, "permissions": list(module.permissions),
         "dependencies": list(module.dependencies),
         "widgets": [{"id": w.id, "name": w.name} for w in module.widgets],
-        "nav": [{"page": p, "label": label} for p, label in module.nav],
+        "nav": [{"page": n[0], "label": n[1], "icon": n[2] if len(n) > 2 else module.icon} for n in module.nav],
     }

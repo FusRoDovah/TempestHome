@@ -17,12 +17,17 @@ DEFAULTS: dict[str, Any] = {
     "start_page": "dashboard",
     "keep_in_tray": True,                 # closing the window keeps the taskbar icon
     "motion": True,                       # animated theme backgrounds
+    "notify_reminders": True,             # Windows notifications for due reminders
+    "notify_tasks": True,                 # ... for tasks with a due time
+    "notify_events": True,                # ... before appointments
+    "event_lead": 10,                     # minutes before an appointment
 }
 CHOICES: dict[str, tuple[Any, ...]] = {
     "date_format": ("weekday-day-month", "weekday-month-day", "iso"),
     "time_format": ("24h", "12h"),
     "week_start": ("monday", "sunday"),
-    "start_page": ("dashboard", "apps", "themes"),
+    "start_page": ("dashboard", "tasks", "calendar", "reminders", "apps", "themes"),
+    "event_lead": (0, 5, 10, 15, 30, 60),
 }
 
 
