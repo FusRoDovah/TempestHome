@@ -424,7 +424,9 @@ export async function creator(view) {
         label.addEventListener('change', () => end());
         parts.push(field('Visibility', h('div', { class: 'row' }, h('div', { class: 'grow' }, op), opValue)), field('Name of the art', label));
       }
-      parts.push(h('p', { class: 'mono faint' }, 'Shown by TempestHome and TempestWatch. Other apps show only colors and fonts.'));
+      const showing = info.apps.filter((a) => a.capabilities.includes('motif')).map((a) => a.name);
+      const list = showing.length > 1 ? `${showing.slice(0, -1).join(', ')} and ${showing.at(-1)}` : showing.join('');
+      parts.push(h('p', { class: 'mono faint' }, `Shown by ${list || 'no app yet'}. Other apps show only colors and fonts.`));
       return parts;
     },
     checks() {

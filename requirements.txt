@@ -1,3 +1,3 @@
 pywebview==6.2.1
 # The shared Tempest theme system, pinned to a release tag of github.com/FusRoDovah/TempestThemes.
-tempest-themes @ git+https://github.com/FusRoDovah/TempestThemes@v0.2.4
+tempest-themes @ git+https://github.com/FusRoDovah/TempestThemes@v0.2.5

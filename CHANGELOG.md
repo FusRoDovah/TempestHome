@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+**Changed**
+
+- Theme Creator names the apps that show background art from the shared app list: TempestDL and TempestEdit now show it too (tempest-themes 0.2.5)
+
 ## 1.3.0
 
 **New**
