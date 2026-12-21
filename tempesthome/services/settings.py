@@ -29,6 +29,7 @@ DEFAULTS: dict[str, Any] = {
     "share_tempestread": True,
     "share_tempestedit": True,
     "share_tempestwatch": True,
+    "calendar_releases": True,            # releases shared by TempestWatch in the calendar
 }
 CHOICES: dict[str, tuple[Any, ...]] = {
     "date_format": ("weekday-day-month", "weekday-month-day", "iso"),

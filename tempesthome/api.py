@@ -598,13 +598,21 @@ class Api:
     def _shared(self, app: str) -> dict[str, Any]:
         installed = next((a["installed"] for a in self._apps.status() if a["id"] == app), False)
         if not self._settings.get(f"share_{app}"):
-            return {"app": app, "enabled": False, "installed": installed, "shared": False, "items": []}
+            return {"app": app, "enabled": False, "installed": installed, "shared": False, "items": [], "releases": []}
         return {"app": app, "enabled": True, "installed": installed,
                 **activity.read(self._themes.store.root / "activity", app)}
 
     def activity(self, apps: list | None = None) -> dict[str, Any]:
         wanted = apps if isinstance(apps, list) else list(activity.APPS)
         return {app: self._shared(app) for app in wanted if app in activity.APPS}
+
+    def calendar_releases(self, first: str, last: str) -> dict[str, Any]:
+        """Releases other Tempest apps shared (TempestWatch), between two days. Read only when both the
+        integration and the calendar switch are on."""
+        watch = self._shared("tempestwatch") if self._settings.get("calendar_releases") else {"enabled": False, "shared": False, "releases": []}
+        items = [r for r in watch["releases"] if str(first) <= r["day"] <= str(last)]
+        items.sort(key=lambda r: (r["day"], r["time"] or "", r["title"]))
+        return {"integration": bool(self._settings.get("share_tempestwatch")), "shared": watch["shared"], "items": items}
 
     def activity_open(self, app: str, path: str) -> None:
         """Opens a file another Tempest app listed, with that app. Only paths from its own list are accepted."""

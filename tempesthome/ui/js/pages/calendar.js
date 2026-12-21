@@ -1,4 +1,5 @@
-// Calendar (spec section 7): month, week, day and agenda views, appointments and task deadlines.
+// Calendar (spec section 7): month, week, day and agenda views, appointments, task deadlines, and
+// the releases TempestWatch shares (spec section 17), which a switch shows or hides.
 
 import { call } from '../api.js';
 import { attempt, fill, h, icon, segmented, toast } from '../dom.js';
@@ -8,11 +9,14 @@ import { emptyNote, eventDialog, priorityChip, taskDialog } from '../planner.js'
 const VIEWS = [['month', 'Month'], ['week', 'Week'], ['day', 'Day'], ['agenda', 'Agenda']];
 const AGENDA_DAYS = 60;
 
+const RELEASE_ICON = { episode: 'live_tv', chapter: 'menu_book', film: 'movie', title: 'live_tv' };
+
 export async function calendar(view) {
-  const settings = view.app.boot.settings;
+  let settings = view.app.boot.settings;
   const ui = { view: 'month', day: today() };
   let state = await call('planner');
   let items = [];
+  let releases = { integration: true, shared: false, items: [] };
   if (!view.current()) return null;
 
   const head = h('div', { class: 'spread cal-head' });
@@ -39,7 +43,9 @@ export async function calendar(view) {
 
   async function load() {
     const [first, last] = range();
-    const got = await attempt(() => call('calendar', { first, last }));
+    const [got, rel] = await Promise.all([attempt(() => call('calendar', { first, last })),
+      call('calendar_releases', { first, last }).catch(() => null)]);
+    if (rel) releases = rel;
     if (got && view.current()) { items = got; draw(); }
   }
 
@@ -49,6 +55,16 @@ export async function calendar(view) {
 
   const deadlines = (day) => state.tasks.filter((t) => !t.parent_id && !t.done && t.due_date === day);
   const eventsOn = (day) => items.filter((e) => e.start.slice(0, 10) <= day && e.end.slice(0, 10) >= day);
+  const releasesOn = (day) => (settings.calendar_releases ? releases.items.filter((r) => r.day === day) : []);
+
+  async function showReleases(on) {
+    const next = await attempt(() => call('set_setting', { key: 'calendar_releases', value: on }));
+    if (!next) return;
+    view.app.boot.settings = next; window.tempestSettings = next; settings = next;
+    await load();
+    if (on && !releases.shared) toast(releases.integration ? 'TempestWatch has not shared any releases yet. Start TempestWatch once, with “Share with TempestHome” switched on in its settings.'
+      : 'The TempestWatch integration is switched off in Settings → Integrations.', true);
+  }
 
   function title() {
     const d = parseLocal(ui.day);
@@ -99,6 +115,14 @@ export async function calendar(view) {
       h('span', { class: 'clip' }, t.title), !compact && priorityChip(t.priority));
   }
 
+  function releaseChip(r, compact = true) {
+    const what = `${r.title}${r.subtitle ? ` · ${r.subtitle}` : ''}`;
+    return h('div', { class: 'cal-item release', title: `Release in TempestWatch: ${what}${r.time ? ` at ${timeOf(`${r.day}T${r.time}`, settings)}` : ''}`,
+      role: 'note', onclick: (ev) => ev.stopPropagation() },
+    icon(RELEASE_ICON[r.kind] ?? 'live_tv'), compact && r.time && h('span', { class: 'mono' }, timeOf(`${r.day}T${r.time}`, settings)),
+    h('span', { class: 'clip' }, compact ? r.title : what));
+  }
+
   function month() {
     const [first] = range();
     const names = Array.from({ length: 7 }, (_, i) => parseLocal(addDays(first, i)).toLocaleDateString('en-US', { weekday: 'short' }).toUpperCase());
@@ -107,7 +131,7 @@ export async function calendar(view) {
       const day = addDays(first, i);
       const evs = eventsOn(day);
       const dls = deadlines(day);
-      const all = [...evs.map((e) => eventChip(e, day)), ...dls.map((t) => taskChip(t))];
+      const all = [...evs.map((e) => eventChip(e, day)), ...dls.map((t) => taskChip(t)), ...releasesOn(day).map((r) => releaseChip(r))];
       return h('div', { class: `cal-cell${day.slice(0, 7) !== monthKey ? ' other' : ''}${day === today() ? ' today' : ''}`,
         role: 'button', tabindex: 0, 'aria-label': `${formatDate(parseLocal(day), settings)}: ${all.length} entries. Open day.`,
         onclick: () => { ui.day = day; ui.view = 'day'; load(); },
@@ -128,6 +152,7 @@ export async function calendar(view) {
       evs.filter((e) => e.all_day || e.start.slice(0, 10) !== day).map((e) => eventChip(e, day, compact)),
       dls.map((t) => taskChip(t, compact)),
       evs.filter((e) => !e.all_day && e.start.slice(0, 10) === day).map((e) => eventChip(e, day, compact)),
+      releasesOn(day).map((r) => releaseChip(r, compact)),
       h('button', { type: 'button', class: 'btn ghost small add-here', onclick: () => newEvent(day), 'aria-label': `New appointment on ${formatDate(parseLocal(day), settings)}` }, icon('add')));
   }
 
@@ -139,7 +164,8 @@ export async function calendar(view) {
   function dayView() {
     const evs = eventsOn(ui.day);
     const dls = deadlines(ui.day);
-    if (!evs.length && !dls.length) {
+    const rels = releasesOn(ui.day);
+    if (!evs.length && !dls.length && !rels.length) {
       return emptyNote('Nothing planned for this day.', h('button', { class: 'btn primary', onclick: () => newEvent(ui.day) }, icon('add'), 'New appointment'));
     }
     return h('div', { class: 'stack' },
@@ -147,6 +173,8 @@ export async function calendar(view) {
       h('div', { class: 'stack' }, evs.length > 0 && h('h3', {}, 'Appointments'), evs.map((e) => h('div', { class: 'agenda-row' },
         h('div', { class: 'mono agenda-time' }, e.all_day ? 'ALL DAY' : `${timeOf(e.start, settings)} – ${timeOf(e.end, settings)}`),
         eventChip(e, ui.day, false)))),
+      rels.length > 0 && h('div', { class: 'stack' }, h('h3', {}, 'Releases'), rels.map((r) => h('div', { class: 'agenda-row' },
+        h('div', { class: 'mono agenda-time' }, r.time ? timeOf(`${r.day}T${r.time}`, settings) : 'ALL DAY'), releaseChip(r, false)))),
       h('button', { class: 'btn', onclick: () => newEvent(ui.day) }, icon('add'), 'New appointment'));
   }
 
@@ -156,14 +184,17 @@ export async function calendar(view) {
       const day = addDays(ui.day, i);
       const evs = eventsOn(day).filter((e) => e.start.slice(0, 10) === day || i === 0);
       const dls = deadlines(day);
-      if (evs.length || dls.length) days.push([day, evs, dls]);
+      const rels = releasesOn(day);
+      if (evs.length || dls.length || rels.length) days.push([day, evs, dls, rels]);
     }
     if (!days.length) return emptyNote(`Nothing planned in the next ${AGENDA_DAYS} days.`);
-    return h('div', { class: 'stack' }, days.map(([day, evs, dls]) => h('div', { class: 'agenda-day' },
+    return h('div', { class: 'stack' }, days.map(([day, evs, dls, rels]) => h('div', { class: 'agenda-day' },
       h('h3', {}, relativeDay(day, settings), h('span', { class: 'mono faint' }, ` ${shortDate(day, settings)}`)),
       dls.map((t) => taskChip(t, false)),
       evs.map((e) => h('div', { class: 'agenda-row' },
-        h('div', { class: 'mono agenda-time' }, e.all_day ? 'ALL DAY' : timeOf(e.start, settings)), eventChip(e, day, false))))));
+        h('div', { class: 'mono agenda-time' }, e.all_day ? 'ALL DAY' : timeOf(e.start, settings)), eventChip(e, day, false))),
+      rels.map((r) => h('div', { class: 'agenda-row' },
+        h('div', { class: 'mono agenda-time' }, r.time ? timeOf(`${r.day}T${r.time}`, settings) : 'ALL DAY'), releaseChip(r, false))))));
   }
 
   function drawSide() {
@@ -186,13 +217,17 @@ export async function calendar(view) {
         h('button', { class: 'btn small', onclick: () => { ui.day = today(); load(); } }, 'Today'),
         h('button', { class: 'btn icon-only', 'aria-label': 'Next', onclick: () => step(1) }, icon('chevron_right')),
         h('h2', {}, title())),
-      segmented(VIEWS, ui.view, (v) => { ui.view = v; load(); }, 'Calendar view'));
+      h('div', { class: 'row' },
+        releases.integration && h('button', { type: 'button', class: 'btn small toggle', 'aria-pressed': String(!!settings.calendar_releases),
+          title: 'Show the episode and film releases TempestWatch shares', onclick: () => showReleases(!settings.calendar_releases) },
+        icon(settings.calendar_releases ? 'visibility' : 'visibility_off'), 'Releases'),
+        segmented(VIEWS, ui.view, (v) => { ui.view = v; load(); }, 'Calendar view')));
     fill(body, { month, week, day: dayView, agenda }[ui.view]());
     side.hidden = ui.view === 'week';  // the week columns need the room and show the deadlines themselves
     drawSide();
   }
 
-  view.header('Calendar', 'Appointments, repeating events and task deadlines',
+  view.header('Calendar', 'Appointments, repeating events, task deadlines and releases',
     h('a', { class: 'btn', href: '#/reminders' }, icon('notifications'), 'Reminders'),
     h('button', { class: 'btn primary', onclick: () => newEvent(ui.view === 'month' && ui.day.slice(0, 7) !== today().slice(0, 7) ? ui.day : ui.view === 'month' ? today() : ui.day) }, icon('add'), 'New appointment'));
   await load();

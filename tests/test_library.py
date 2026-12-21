@@ -252,6 +252,28 @@ class ActivityTest(LibraryBase):
         self.assertEqual(api.activity(["tempestplayer"])["tempestplayer"]["items"], [])
 
 
+    def test_releases_for_the_calendar(self):
+        api, _, _ = self.make()
+        self.write("tempestwatch", {"activityFile": 1, "app": "tempestwatch", "items": [], "releases": [
+            {"kind": "episode", "title": "Show", "subtitle": "S1 E2", "at": "2026-12-24"},
+            {"kind": "film", "title": "Film", "at": "2026-12-20T12:00:00Z"},
+            {"kind": "episode", "title": "No zone", "at": "2026-12-22T12:00:00"},
+            {"kind": "concert", "title": "Wrong kind", "at": "2026-12-22"},
+            {"kind": "episode", "title": "Bad day", "at": "2026-13-40"},
+            {"kind": "episode", "title": "Too late", "at": "2027-03-01"}]})
+        found = api.calendar_releases("2026-12-01", "2026-12-31")
+        self.assertTrue(found["shared"])
+        self.assertEqual([r["title"] for r in found["items"]], ["Film", "Show"])
+        self.assertEqual(found["items"][1], {"kind": "episode", "title": "Show", "subtitle": "S1 E2", "day": "2026-12-24", "time": None})
+        self.assertRegex(found["items"][0]["time"], r"^\d\d:\d\d$")
+        api.set_setting("calendar_releases", False)
+        self.assertEqual(api.calendar_releases("2026-12-01", "2026-12-31")["items"], [])
+        api.set_setting("calendar_releases", True)
+        api.set_setting("share_tempestwatch", False)
+        off = api.calendar_releases("2026-12-01", "2026-12-31")
+        self.assertEqual((off["integration"], off["items"]), (False, []))
+
+
 class PictureRouteTest(LibraryBase):
     def test_only_pictures_named_by_home_are_served(self):
         import http.client

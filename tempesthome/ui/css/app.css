@@ -264,6 +264,8 @@ label.field input[type="text"], label.field select, label.field input[type="date
             background: rgb(var(--t-primary-rgb) / 0.16); color: var(--t-on-surface); border-left: 3px solid var(--t-primary); }
 .cal-item.all-day { background: rgb(var(--t-secondary-rgb) / 0.2); border-left-color: var(--t-secondary); }
 .cal-item.task-due { background: rgb(var(--t-warning-rgb) / 0.14); border-left-color: var(--t-warning); }
+.cal-item.release { background: rgb(var(--t-accent-rgb) / 0.12); border-left-color: var(--t-accent); border-left-style: dashed; cursor: default; }
+.btn.toggle[aria-pressed="true"] { border-color: var(--t-primary); color: var(--t-primary); }
 .cal-item .icon { font-size: 14px; flex-shrink: 0; }
 .cal-item .mono { flex-shrink: 0; color: var(--t-on-surface-variant); }
 .cal-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }

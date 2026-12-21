@@ -44,7 +44,7 @@ Tests:
 - No account, everything stays on this computer.
 - Home only connects to GitHub (api.github.com and the release downloads), and only when you press **Check GitHub** or **Install**.
 - Fonts and icons are bundled. Nothing loads from Google or any other online source.
-- Other Tempest apps can share their recent activity in `%APPDATA%\Tempest\activity\<app>.json`. Home only reads these files, and each app can be switched off in Settings → Integrations.
+- Other Tempest apps can share their recent activity in `%APPDATA%\Tempest\activity\<app>.json`. Home only reads these files, and each app can be switched off in Settings → Integrations. TempestWatch also shares upcoming episode, chapter and film releases there, which the calendar shows; its **Releases** switch hides them.
 - Covers you add are copied into Home's data folder. Web links open in your normal browser.
 
 ## Your data
