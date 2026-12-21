@@ -4,6 +4,10 @@ The optional hub for the Tempest apps. It manages themes for every Tempest app, 
 
 **TempestHome is never required.** Every Tempest app works and keeps its theme without it. Themes come from the shared [TempestThemes](https://github.com/FusRoDovah/TempestThemes) package that each app bundles.
 
+## Install
+
+Download the ZIP file of the [latest release](https://github.com/FusRoDovah/TempestHome/releases/latest), unpack it anywhere and start `TempestHome.exe`. It needs no Python and no installation; Windows 10 or 11 (64-bit). To update, replace the folder with the new one. Your data is kept elsewhere (see below), so nothing is lost.
+
 ## Run from source
 
 Requires Windows and Python 3.12 or newer.
@@ -12,13 +16,18 @@ Requires Windows and Python 3.12 or newer.
 TempestHome.bat
 ```
 
-The first start creates `.venv` and installs the dependencies. If `..\TempestThemes` exists next to this folder, it is installed in editable mode (`requirements-dev.txt`). Otherwise the pinned release from GitHub is used (`requirements.txt`).
+The first start creates `.venv` and installs the dependencies from `requirements.txt`, with the pinned TempestThemes release. If `..\TempestThemes` exists next to this folder, that checkout is installed in editable mode instead.
 
-Tests:
+Tests and a build:
 
 ```
+.venv\Scripts\python -m pip install -r requirements-dev.txt
 .venv\Scripts\python -m pytest tests
+.venv\Scripts\python tools\build.py           (dist\TempestHome-…-windows-x64.zip)
+.venv\Scripts\python tools\check_build.py     (starts the built program with empty data)
 ```
+
+A release is made by a tag: raise `__version__` in `tempesthome/__init__.py`, describe it in `CHANGELOG.md`, and push a tag such as `v1.0.0`. GitHub then tests, builds, starts and publishes it.
 
 ## What it does
 

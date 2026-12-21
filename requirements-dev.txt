@@ -1,6 +1,3 @@
-# For working on TempestHome next to a local checkout of TempestThemes (E:\Claude\TempestThemes):
-#   python -m pip install -r requirements-dev.txt
-pywebview==6.2.1
--e ../TempestThemes
-pytest
+-r requirements.txt
 pyinstaller>=6.22
+pytest

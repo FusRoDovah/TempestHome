@@ -137,6 +137,9 @@ class Api:
     # start ------------------------------------------------------------------------------------
     def boot(self) -> dict[str, Any]:
         """Everything the interface needs to draw its frame."""
+        if not getattr(self, "_loaded", False):
+            self._loaded = True
+            log.info("Interface loaded")  # tools/check_build.py waits for this line
         return {
             "version": __version__, "name": APP_NAME,
             "settings": self._settings.all(),

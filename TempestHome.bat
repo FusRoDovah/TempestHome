@@ -4,10 +4,10 @@ cd /d "%~dp0"
 if not exist ".venv\.ready4" (
     echo Installing dependencies, this takes a moment...
     if not exist ".venv\Scripts\python.exe" py -3 -m venv .venv || goto failed
+    ".venv\Scripts\python.exe" -m pip install -r requirements.txt || goto failed
     if exist "..\TempestThemes\pyproject.toml" (
-        ".venv\Scripts\python.exe" -m pip install -r requirements-dev.txt || goto failed
-    ) else (
-        ".venv\Scripts\python.exe" -m pip install -r requirements.txt || goto failed
+        rem Working on both: use the TempestThemes checkout next to this folder instead of the pinned release
+        ".venv\Scripts\python.exe" -m pip install -e ..\TempestThemes || goto failed
     )
     echo ok> ".venv\.ready4"
 )
