@@ -1,4 +1,5 @@
-"""The personal game library (spec section 9). Everything is entered by hand; no game service account."""
+"""The personal game library (spec section 9). Games are entered by hand or found in the launchers on this
+computer (found_games); no game service account."""
 
 from __future__ import annotations
 
@@ -8,7 +9,9 @@ from typing import Any
 
 from tempesthome.core import fields as F
 from tempesthome.core.errors import AppError
-from tempesthome.services import launcher
+from tempesthome.services import found_games, launcher
+from tempesthome.services.found_games import Found
+from tempesthome.services.pictures import Pictures
 from tempesthome.services.records import Records
 from tempesthome.storage.database import Database
 
@@ -41,12 +44,15 @@ def _out(r: dict) -> dict:
     return {"id": r["id"], "title": r["title"], "platform": r["platform"], "status": r["status"], "rating": r["rating"],
             "minutes": r["minutes"], "notes": r["notes"], "collections": json.loads(r["collections"]), "cover": r["cover"],
             "program": r["program"], "trusted": bool(r["trusted"]), "started": r["started"], "finished": r["finished"],
+            "source": r["source"], "sourceName": found_games.SOURCES.get(r["source"] or "", ""),
+            "launchable": bool(r["program"] or r["launch"]),
             "updated_at": r["updated_at"], "created_at": r["created_at"]}
 
 
 class Games:
     def __init__(self, db: Database) -> None:
         self.records = Records(db, "games", _clean, _out, order="title COLLATE NOCASE")
+        self._found: dict[str, Found] = {}   # of the last search, by key; the interface only names keys
 
     def state(self) -> dict:
         games = self.records.list()
@@ -71,16 +77,101 @@ class Games:
         self.records.update(game_id, program=target, trusted=0)
 
     def launch(self, game_id: Any, trust: bool, opener: launcher.Launcher) -> dict:
-        """Starts the game's program. The first time the user is asked; `trust` is their answer."""
+        """Starts the game: through its launcher if it was found in one, else its program. The first time
+        the user is asked; `trust` is their answer. A program chosen by hand comes before the launcher."""
         game = self.records.raw(game_id)
-        if not game["program"]:
+        found = json.loads(game["launch"]) if game["launch"] and not game["program"] else None
+        if not game["program"] and not found:
             raise AppError("Choose the game's program first")
-        if not game["trusted"] and not trust:
-            return {"confirm": True, "program": game["program"]}
-        opener.open("program", game["program"], trusted=True)
+        if found is not None:
+            args, uri = found_games.command(game["source"], found)   # checked before asking, and again on every start
+            if not game["trusted"] and not trust:
+                return {"confirm": True, "program": found_games.describe(game["source"], found)}
+            opener.run(args, uri)
+        else:
+            if not game["trusted"] and not trust:
+                return {"confirm": True, "program": game["program"]}
+            opener.open("program", game["program"], trusted=True)
         changes: dict[str, Any] = {"trusted": 1}
         if game["status"] in ("backlog", "wishlist", "on_hold"):
             changes["status"] = "playing"
             changes["started"] = game["started"] or date.today().isoformat()
         self.records.update(game_id, **changes)
         return {"confirm": False}
+
+    # games found in launchers ------------------------------------------------------------------------------
+    def _linked(self) -> dict[str, dict]:
+        return {f"{r['source']}:{r['source_id']}": r for r in self.records.rows("source IS NOT NULL")}
+
+    def find_installed(self, pictures: Pictures) -> dict:
+        """Searches the launchers. Games added before are brought up to date (playtime, cover, how to start
+        them); the others are listed for the user to choose from."""
+        found = found_games.scan()
+        self._found = {f.key: f for f in found}
+        linked = self._linked()
+        by_title = {found_games.simple_title(r["title"]): r for r in self.records.rows("source IS NULL")}
+        updated, offered = 0, []
+        for f in found:
+            row = linked.get(f.key)
+            if row is not None:
+                if self._refresh(row, f, pictures):
+                    updated += 1
+                continue
+            match = by_title.get(found_games.simple_title(f.title))
+            offered.append({"key": f.key, "source": f.source, "sourceName": found_games.SOURCES[f.source], "title": f.title,
+                            "minutes": f.minutes, "lastPlayed": f.last_played, "extra": f.extra,
+                            "match": match["title"] if match else None})
+        return {"found": offered, "updated": updated, "known": len(linked)}
+
+    def _refresh(self, row: dict, f: Found, pictures: Pictures) -> bool:
+        changes: dict[str, Any] = {}
+        launch = json.dumps(f.launch, sort_keys=True)
+        if row["launch"] != launch:
+            changes["launch"] = launch
+        if f.minutes > row["minutes"]:
+            changes["minutes"] = f.minutes
+        if not row["cover"] and f.cover:
+            changes["cover"] = self._picture(f, pictures)
+        changes = {k: v for k, v in changes.items() if v is not None}
+        if changes:
+            self.records.update(row["id"], **changes)
+        return bool(changes)
+
+    @staticmethod
+    def _picture(f: Found, pictures: Pictures) -> str | None:
+        try:
+            return pictures.add(f.cover) if f.cover else None
+        except AppError:
+            return None   # a broken or unusual cache file: the game comes without a cover
+
+    def add_found(self, keys: Any, pictures: Pictures) -> int:
+        """Adds the chosen games of the last search, or links them to the same game entered by hand.
+        Choosing them is the user's permission to start them through their launcher."""
+        if not isinstance(keys, list) or not all(isinstance(k, str) for k in keys) or len(keys) > 5000:
+            raise AppError("Choose the games to add")
+        linked = self._linked()
+        by_title = {found_games.simple_title(r["title"]): r for r in self.records.rows("source IS NULL")}
+        added = 0
+        for key in dict.fromkeys(keys):
+            f = self._found.get(key)
+            if f is None or key in linked:
+                continue
+            launch = json.dumps(f.launch, sort_keys=True)
+            match = by_title.pop(found_games.simple_title(f.title), None)
+            if match is not None:
+                changes: dict[str, Any] = {"source": f.source, "source_id": f.source_id, "launch": launch,
+                                           "minutes": max(match["minutes"], f.minutes)}
+                if not match["program"]:
+                    changes["trusted"] = 1
+                if not match["cover"] and (cover := self._picture(f, pictures)):
+                    changes["cover"] = cover
+                self.records.update(match["id"], **changes)
+            else:
+                status = found_games.status_for(f)
+                saved = self.records.save({"title": f.title[:200], "platform": found_games.SOURCES[f.source], "status": status,
+                                           "minutes": min(f.minutes, 10_000_000),
+                                           "started": f.last_played if status in ("playing", "on_hold") else None})
+                self.records.update(saved["id"], source=f.source, source_id=f.source_id, launch=launch, trusted=1,
+                                    cover=self._picture(f, pictures))
+            added += 1
+        return added

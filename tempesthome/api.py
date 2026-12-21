@@ -445,6 +445,14 @@ class Api:
             self._games.set_program(game, chosen)
         return self._games.state()
 
+    def games_find(self) -> dict[str, Any]:
+        """Searches Steam, Epic Games, Riot Games, HoYoPlay and GOG on this computer."""
+        return {**self._games.find_installed(self._pictures), **self._games.state()}
+
+    def games_add_found(self, keys: list) -> dict[str, Any]:
+        added = self._games.add_found(keys, self._pictures)
+        return {"added": added, **self._games.state()}
+
     def game_launch(self, game: str, trust: bool = False) -> dict[str, Any]:
         answer = self._games.launch(game, bool(trust), self._launcher)
         return {**answer, **self._games.state()}

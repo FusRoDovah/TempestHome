@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+**New**
+
+- Games: **Find installed games** looks in Steam (every library folder), Epic Games, Riot Games, HoYoPlay and GOG on this computer and lets you choose which go into your library. Steam games come with their cover and playtime, read from Steam's own files; nothing is downloaded and no account is needed. Added games start through their launcher, and a game you entered by hand is joined with the one found instead of being added twice. Searching again brings playtime and covers up to date
+
 ## 1.1.0
 
 **New**

@@ -1,4 +1,5 @@
-// Games (spec section 9): personal library, statuses, ratings, playtime, collections, starting games.
+// Games (spec section 9): personal library, statuses, ratings, playtime, collections, starting games, and
+// games found in the launchers on this computer (Steam, Epic Games, Riot Games, HoYoPlay, GOG).
 
 import { call } from '../api.js';
 import { attempt, confirmDialog, field, fill, formDialog, h, icon, inputOf, select, textArea, toast } from '../dom.js';
@@ -15,6 +16,8 @@ export async function games(view) {
   const ui = { status: '', search: '', collection: '', platform: '', sort: 'title' };
 
   view.header('Games', 'Your game library, backlog and playtime',
+    h('button', { class: 'btn', onclick: () => findInstalled(), title: 'Look for games in Steam, Epic Games, Riot Games, HoYoPlay and GOG' },
+      icon('travel_explore'), 'Find installed games'),
     h('button', { class: 'btn primary', onclick: () => edit({ status: 'backlog' }) }, icon('add'), 'Add game'));
   const stats = h('div', { class: 'stat-row' });
   const bar = h('div', { class: 'row filters' });
@@ -34,6 +37,43 @@ export async function games(view) {
       answer = await attempt(() => call('game_launch', { game: g.id, trust: true }));
     }
     if (answer) { state = answer; draw(); toast(`${g.title} is starting.`); }
+  }
+
+  async function findInstalled() {
+    const answer = await attempt(() => call('games_find'));
+    if (!answer) return;
+    state = answer; draw();
+    const updated = answer.updated ? ` ${answer.updated} of your games were brought up to date.` : '';
+    if (!answer.found.length) {
+      toast(answer.known ? `No new games found.${updated}` : 'No games were found in Steam, Epic Games, Riot Games, HoYoPlay or GOG.');
+      return;
+    }
+    const boxes = new Map();
+    const count = h('span', { class: 'mono soft' });
+    const recount = () => { count.textContent = `${[...boxes.values()].filter((b) => b.checked).length} of ${boxes.size} chosen`; };
+    const groups = [...new Set(answer.found.map((f) => f.sourceName))].map((name) => {
+      const rows = answer.found.filter((f) => f.sourceName === name).map((f) => {
+        const box = h('input', { type: 'checkbox', checked: !f.extra, onchange: recount });
+        boxes.set(f.key, box);
+        const details = [f.minutes ? hours(f.minutes) : '', f.lastPlayed ? `last played ${f.lastPlayed}` : '',
+          f.match ? `joins your entry “${f.match}”` : ''].filter(Boolean).join(' · ');
+        return h('label', { class: 'found-game' }, box, h('span', { class: 'grow clip', title: f.title }, f.title),
+          details && h('span', { class: 'mono faint' }, details));
+      });
+      return h('section', { class: 'stack found-group' }, h('h3', {}, `${name} `, h('span', { class: 'mono soft' }, String(rows.length))), ...rows);
+    });
+    const all = (on) => { boxes.forEach((b) => { b.checked = on; }); recount(); };
+    recount();
+    const next = await formDialog({
+      title: `Found ${answer.found.length} games`, confirm: 'Add chosen games', wide: true,
+      body: [h('p', { class: 'soft' }, 'Choose what goes into your library. Demos, playtests and tools are not chosen at first. ',
+        'Covers and Steam playtime come from your computer; nothing is downloaded. Added games start through their launcher.'),
+      h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn small', onclick: () => all(true) }, 'Choose all'),
+        h('button', { type: 'button', class: 'btn small', onclick: () => all(false) }, 'Choose none'), h('span', { class: 'grow' }), count),
+      h('div', { class: 'found-list stack' }, groups)],
+      submit: () => call('games_add_found', { keys: [...boxes].filter(([, b]) => b.checked).map(([k]) => k) }),
+    });
+    if (next) { state = next; draw(); toast(`${next.added} ${next.added === 1 ? 'game' : 'games'} added.${updated}`); }
   }
 
   async function addTime(g) {
@@ -69,7 +109,9 @@ export async function games(view) {
         h('div', { class: 'grid form-two' }, field('Rating', rating), field('Playtime (hours)', time)),
         h('div', { class: 'grid form-two' }, field('Started', started), field('Finished', finished)),
         field('Collections', collections), field('Notes', notes),
-        !isNew && h('p', { class: 'mono faint' }, g.program ? `Program: ${g.program}` : 'No program chosen. Choose the game’s .exe or shortcut to start it from here.'),
+        !isNew && h('p', { class: 'mono faint' }, g.program ? `Program: ${g.program}`
+          : g.source ? `Starts through ${g.sourceName}. Choose a program to start it another way.`
+            : 'No program chosen. Choose the game’s .exe or shortcut to start it from here.'),
         h('datalist', { id: 'game-platforms' }, state.platforms.map((p) => h('option', { value: p }))),
         h('datalist', { id: 'game-collections' }, state.collections.map((c) => h('option', { value: c })))],
       submit: () => call('game_save', { game: { id: g.id, title: title.value, platform: platform.value, status: status.value,
@@ -88,7 +130,7 @@ export async function games(view) {
           g.platform && h('span', { class: 'mono soft' }, g.platform)),
         h('div', { class: 'spread' }, stars(g.rating) ?? h('span', { class: 'mono faint' }, 'Not rated'), h('span', { class: 'mono soft' }, hours(g.minutes))),
         h('div', { class: 'row' },
-          g.program && h('button', { class: 'btn primary small', onclick: () => launch(g) }, icon('play_arrow'), 'Start'),
+          g.launchable && h('button', { class: 'btn primary small', onclick: () => launch(g), title: g.program ? g.program : `Starts through ${g.sourceName}` }, icon('play_arrow'), 'Start'),
           h('button', { class: 'btn small', onclick: () => addTime(g) }, icon('timer'), 'Playtime'))));
   }
 

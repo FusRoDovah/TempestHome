@@ -66,6 +66,10 @@ class Launcher:
                  browse: Callable[[str], object] = webbrowser.open) -> None:
         self._start, self._browse = start, browse
 
+    def run(self, args: list[str] | None, address: str | None) -> None:
+        """Starts what found_games.command() checked: a launcher with its arguments, or a launcher's address."""
+        self._start(args, address)
+
     def open(self, kind: str, target: str, trusted: bool = False, with_program: Path | None = None) -> None:
         target = check(kind, target)
         if kind == "link":

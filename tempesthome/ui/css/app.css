@@ -494,3 +494,11 @@ textarea.code { font-family: var(--t-font-mono); font-size: 12px; line-height: 1
 .support-row { flex-wrap: wrap; gap: 6px; }
 .support-row .chip { font-size: 11px; }
 .support-row .chip .icon { font-size: 14px; }
+
+/* Games found in launchers */
+.found-list { max-height: 52vh; overflow-y: auto; padding-right: 6px; }
+.found-group h3 { margin: 8px 0 2px; font-size: 14px; }
+.found-game { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: var(--t-radius-sm, 6px); cursor: pointer; min-width: 0; }
+.found-game:hover { background: var(--t-surface-low); }
+.found-game input { flex: none; accent-color: var(--t-primary, currentColor); }
+.found-game .mono { flex: none; font-size: 12px; }

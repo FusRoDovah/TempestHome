@@ -232,4 +232,11 @@ STEPS: list[str] = [
         created_at TEXT NOT NULL, updated_at TEXT NOT NULL, deleted_at TEXT
     );
     """,
+    # 6: games found in launchers (Steam, Epic Games, Riot Games, HoYoPlay, GOG).
+    """
+    ALTER TABLE games ADD COLUMN source TEXT;      -- the launcher it was found in
+    ALTER TABLE games ADD COLUMN source_id TEXT;   -- the launcher's own id for it
+    ALTER TABLE games ADD COLUMN launch TEXT;      -- JSON: how its launcher starts it, checked before every start
+    CREATE INDEX games_source ON games (source, source_id);
+    """,
 ]
