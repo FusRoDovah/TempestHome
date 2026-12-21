@@ -1,7 +1,7 @@
 // Reminders (spec section 8): due, upcoming and done reminders, snoozing, and notification settings.
 
 import { call } from '../api.js';
-import { attempt, h, icon, segmented, switchButton, toast } from '../dom.js';
+import { attempt, fill, h, icon, segmented, switchButton, toast } from '../dom.js';
 import { isoMoment, relativeDay, timeOf } from '../format.js';
 import { emptyNote, linkName, priorityChip, reminderDialog } from '../planner.js';
 
@@ -65,7 +65,7 @@ export async function reminders(view) {
         later.length > 0 && h('section', { class: 'card task-list' }, h('h3', { class: 'group-head' }, 'Upcoming', h('span', { class: 'mono faint' }, String(later.length))), later.map(row)),
         !open.length && emptyNote('No open reminders.', h('button', { class: 'btn primary', onclick: () => edit({}) }, icon('add'), 'New reminder'))]
       : [done.length ? h('section', { class: 'card task-list' }, done.map(row)) : emptyNote('No finished reminders yet.')];
-    list.replaceChildren(h('div', { class: 'spread' }, tabs), ...parts.filter(Boolean));
+    fill(list, h('div', { class: 'spread' }, tabs), ...parts.filter(Boolean));
   }
 
   async function set(key, value) {
@@ -76,7 +76,7 @@ export async function reminders(view) {
   function drawSide() {
     const s = boot.settings;
     const line = (label, control) => h('div', { class: 'spread' }, h('span', {}, label), control);
-    side.replaceChildren(h('section', { class: 'card' },
+    fill(side, h('section', { class: 'card' },
       h('div', { class: 'card-head' }, h('h2', {}, icon('notifications_active'), 'Notifications')),
       h('div', { class: 'stack' },
         line('Reminders', switchButton(s.notify_reminders, '', (v) => set('notify_reminders', v))),

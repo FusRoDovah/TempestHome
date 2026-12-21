@@ -21,14 +21,25 @@ DEFAULTS: dict[str, Any] = {
     "notify_tasks": True,                 # ... for tasks with a due time
     "notify_events": True,                # ... before appointments
     "event_lead": 10,                     # minutes before an appointment
+    "reading_goal": 12,                   # books per year, 0 = no goal
+    "currency": "EUR",
+    "hide_amounts": False,                # finance amounts hidden on the dashboard
+    "share_tempestplayer": True,          # read what the Tempest apps share (services/activity.py)
+    "share_tempestdl": True,
+    "share_tempestread": True,
+    "share_tempestedit": True,
+    "share_tempestwatch": True,
 }
 CHOICES: dict[str, tuple[Any, ...]] = {
     "date_format": ("weekday-day-month", "weekday-month-day", "iso"),
     "time_format": ("24h", "12h"),
     "week_start": ("monday", "sunday"),
-    "start_page": ("dashboard", "tasks", "calendar", "reminders", "apps", "themes"),
+    "start_page": ("dashboard", "tasks", "calendar", "reminders", "apps", "themes",
+                   "finance", "learning", "media", "reading", "games", "editing"),
     "event_lead": (0, 5, 10, 15, 30, 60),
+    "currency": ("EUR", "USD", "GBP", "CHF", "JPY", "CAD", "AUD", "SEK", "NOK", "DKK", "PLN", "CZK"),
 }
+RANGES: dict[str, tuple[int, int]] = {"reading_goal": (0, 1000)}
 
 
 def now() -> str:
@@ -59,6 +70,8 @@ class Settings:
             raise AppError(f"Wrong value for {key}")
         if key in CHOICES and value not in CHOICES[key]:
             raise AppError(f"Wrong value for {key}")
+        if key in RANGES and not RANGES[key][0] <= value <= RANGES[key][1]:
+            raise AppError(f"{key.replace('_', ' ').capitalize()} must be between {RANGES[key][0]} and {RANGES[key][1]}")
         self._db.run("INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?) "
                      "ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at",
                      key, json.dumps(value), now())

@@ -1,7 +1,7 @@
 // Module management (spec section 16): switch on and off, order, reset. Data is never deleted.
 
 import { call } from '../api.js';
-import { attempt, confirmDialog, h, icon, switchButton, toast } from '../dom.js';
+import { attempt, confirmDialog, fill, h, icon, switchButton, toast } from '../dom.js';
 
 export async function modules(view) {
   let list = await call('modules');
@@ -41,9 +41,10 @@ export async function modules(view) {
 
   function draw() {
     const built = list.filter((m) => m.available || m.core).length;
-    box.replaceChildren(
+    fill(box,
       h('div', { class: 'grid three' }, list.map(card)),
-      h('p', { class: 'mono faint' }, `${built} of ${list.length} modules are built in this version. Planned modules come with later updates and cannot be switched on yet.`));
+      built < list.length && h('p', { class: 'mono faint' }, `${built} of ${list.length} modules are built in this version. Planned modules come with later updates and cannot be switched on yet.`),
+      h('p', { class: 'mono faint' }, 'Switching a module off hides it everywhere. Its data stays and is back when you switch it on again.'));
   }
   draw();
   view.add(box);

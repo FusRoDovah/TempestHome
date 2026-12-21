@@ -94,7 +94,7 @@ class Boot(Base):
         b = api.finish_setup(["applications", "finance"], "retrowave", "iso", "12h")
         self.assertTrue(b["settings"]["setup_done"])
         on = [m["id"] for m in b["modules"] if m["enabled"]]
-        self.assertEqual(on, ["dashboard", "applications"])  # finance is planned, so not switched on
+        self.assertEqual(on, ["dashboard", "applications", "finance"])
         self.assertEqual(b["theme"]["theme"]["id"], "retrowave")
 
     def test_data_survives_restart(self):
@@ -111,9 +111,18 @@ class Boot(Base):
 
 class ModulesTest(Base):
     def test_core_cannot_be_disabled_planned_cannot_be_enabled(self):
+        import dataclasses
+
+        from tempesthome.core import modules as M
         api = self.api()
         with self.assertRaises(AppError):
             api.module_enable("dashboard", False)
+        with self.assertRaises(AppError):
+            api.module_enable("nonsense", True)
+        planned = dataclasses.replace(M.BY_ID["finance"], available=False)
+        original = M.BY_ID["finance"]
+        M.BY_ID["finance"] = planned
+        self.addCleanup(M.BY_ID.__setitem__, "finance", original)
         with self.assertRaises(AppError):
             api.module_enable("finance", True)
 

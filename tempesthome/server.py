@@ -2,7 +2,7 @@
 
 The address contains a random key. Other programs and websites do not know it, and requests with a
 foreign host name are refused. Files under "tt/" come from the shared theme package (fonts, theme
-adapter, motif animations); everything else from TempestHome's own ui folder.
+adapter, motif animations); "img/" are cover pictures from the data folder; everything else from TempestHome's own ui folder.
 """
 
 from __future__ import annotations
@@ -10,6 +10,7 @@ from __future__ import annotations
 import inspect
 import json
 import logging
+import re
 import secrets
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -20,10 +21,12 @@ from tempesthome.core.errors import AppError
 
 log = logging.getLogger(__name__)
 TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
-         ".woff2": "font/woff2", ".ttf": "font/ttf", ".ico": "image/x-icon", ".svg": "image/svg+xml", ".png": "image/png"}
+         ".woff2": "font/woff2", ".ttf": "font/ttf", ".ico": "image/x-icon", ".svg": "image/svg+xml", ".png": "image/png",
+         ".jpg": "image/jpeg", ".gif": "image/gif", ".webp": "image/webp"}
 POLICY = ("default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; "
           "img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
 LARGEST = 2_000_000
+PictureName = re.compile(r"^[0-9a-f]{32}\.(png|jpg|gif|webp)$")
 
 
 def call(api: Any, name: str, values: Any) -> dict[str, Any]:
@@ -45,7 +48,8 @@ def call(api: Any, name: str, values: Any) -> dict[str, Any]:
 
 
 class Server:
-    def __init__(self, api: Any, pages: Path, themes: Path, port: int = 0, key: str | None = None) -> None:
+    def __init__(self, api: Any, pages: Path, themes: Path, port: int = 0, key: str | None = None,
+                 pictures: Path | None = None) -> None:
         self.key = key or secrets.token_urlsafe(24)
         outer = self
 
@@ -77,8 +81,13 @@ class Server:
                 # %5B/%5D are the brackets of variable font file names, e.g. Inter[opsz,wght].ttf
                 parts = [p.replace("%5B", "[").replace("%5D", "]").replace("%2C", ",") for p in parts]
                 safe = path and all(part and not part.startswith(".") and not set(part) & set('\\:%') for part in parts)
-                root, rest = (themes, parts[1:]) if parts and parts[0] == "tt" else (pages, parts)
-                file = root.joinpath(*rest) if safe and rest else None
+                if parts and parts[0] == "img" and pictures is not None:
+                    # cover pictures from TempestHome's data folder; only names it gave them itself
+                    found = PictureName.match(parts[1]) if safe and len(parts) == 2 else None
+                    file = pictures / parts[1] if found else None
+                else:
+                    root, rest = (themes, parts[1:]) if parts and parts[0] == "tt" else (pages, parts)
+                    file = root.joinpath(*rest) if safe and rest else None
                 if file and file.suffix in TYPES and file.is_file():
                     self._send(file.read_bytes(), TYPES[file.suffix], keep=file.suffix in (".woff2", ".ttf"))
                 else:

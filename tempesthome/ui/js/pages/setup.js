@@ -1,7 +1,7 @@
 // First-run setup (spec section 4): modules, preferences, theme. Everything can be skipped and changed later.
 
 import { call } from '../api.js';
-import { attempt, h, icon, segmented } from '../dom.js';
+import { attempt, fill, h, icon, segmented } from '../dom.js';
 import { formatDate, formatTime } from '../format.js';
 import { applyTheme } from '../theme.js';
 import { themeCard } from './themes.js';
@@ -47,7 +47,7 @@ export async function setup(root, app, done) {
           : h('span', { class: 'chip faint' }, 'PLANNED')),
         h('h3', {}, m.name), h('p', { class: 'soft' }, m.description));
       })),
-      h('p', { class: 'mono faint' }, `${available.length} of ${optional.length} modules are built in this version. Planned modules arrive with later updates.`),
+      available.length < optional.length && h('p', { class: 'mono faint' }, `${available.length} of ${optional.length} modules are built in this version. Planned modules arrive with later updates.`),
     ];
   }
 
@@ -75,7 +75,7 @@ export async function setup(root, app, done) {
   function draw() {
     const body = [moduleStep, preferenceStep, themeStep][state.step]();
     const last = state.step === STEPS.length - 1;
-    root.replaceChildren(h('div', { class: 'setup' },
+    fill(root, h('div', { class: 'setup' },
       h('div', { class: 'setup-head' },
         h('div', { class: 'stack' },
           h('p', { class: 'mono accent' }, `STEP ${state.step + 1} / ${STEPS.length} · ${STEPS[state.step].toUpperCase()}`),

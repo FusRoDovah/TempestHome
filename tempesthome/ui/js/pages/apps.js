@@ -1,7 +1,8 @@
 // Tempest apps: open, install and update from GitHub releases, locate, remove.
 
 import { call } from '../api.js';
-import { attempt, bytes, confirmDialog, h, icon, toast } from '../dom.js';
+import { attempt, bytes, confirmDialog, fill, h, icon, toast } from '../dom.js';
+import { shortcutList } from '../library.js';
 
 export async function apps(view) {
   let list = await call('apps');
@@ -129,14 +130,20 @@ export async function apps(view) {
 
   function draw() {
     header();
-    box.replaceChildren(...list.map(row));
+    fill(box, ...list.map(row));
     note.textContent = checked
       ? 'Versions come from github.com/FusRoDovah. Pre-releases are only offered when an app has no stable release.'
       : 'TempestHome only contacts GitHub when you press Check GitHub or Install.';
   }
 
   draw();
-  view.add(box, note);
+  view.add(box, note,
+    h('section', { class: 'card', 'aria-label': 'Your shortcuts' },
+      h('div', { class: 'card-head' }, h('h2', {}, icon('apps'), 'Your shortcuts')),
+      shortcutList('applications', [['program', 'Program'], ['folder', 'Folder'], ['file', 'File'], ['link', 'Web address']], {
+        empty: 'Add other programs, folders, files or web pages you open often. Pin favorites and sort them into categories.',
+        searchable: true,
+        openHint: 'A program is only started after you confirmed it once. TempestHome never runs anything you did not choose.' })));
   if (list.some((a) => a.job && !['done', 'failed'].includes(a.job.state))) watch();
   return () => { if (poll) clearInterval(poll); };
 }

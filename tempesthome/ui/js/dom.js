@@ -15,6 +15,13 @@ export function h(tag, attrs = {}, ...children) {
   return el;
 }
 
+/** Replaces an element's children like h() adds them: null, undefined and false are left out. */
+export function fill(el, ...children) {
+  el.replaceChildren(...children.flat(Infinity).filter((c) => c !== null && c !== undefined && c !== false)
+    .map((c) => (c instanceof Node ? c : document.createTextNode(String(c)))));
+  return el;
+}
+
 export function icon(name, filled = false) {
   return h('span', { class: filled ? 'icon filled' : 'icon', 'aria-hidden': 'true' }, name);
 }

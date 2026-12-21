@@ -1,7 +1,7 @@
 // Frame of TempestHome: first-run setup, navigation, pages by address, theme.
 
 import { call } from './api.js';
-import { h, icon, toast } from './dom.js';
+import { fill, h, icon, toast } from './dom.js';
 import { applyTheme, clearThemeListeners, onThemeChange } from './theme.js';
 import { setup } from './pages/setup.js';
 import { dashboard } from './pages/dashboard.js';
@@ -12,9 +12,15 @@ import { settings } from './pages/settings.js';
 import { tasks } from './pages/tasks.js';
 import { calendar } from './pages/calendar.js';
 import { reminders } from './pages/reminders.js';
+import { games } from './pages/games.js';
+import { reading } from './pages/reading.js';
+import { learning } from './pages/learning.js';
+import { finance } from './pages/finance.js';
+import { media } from './pages/media.js';
+import { editing } from './pages/editing.js';
 
 // A page gets a "view" to draw itself into and may return a function that cleans up.
-const PAGES = { dashboard, apps, themes, modules, settings, tasks, calendar, reminders };
+const PAGES = { dashboard, apps, themes, modules, settings, tasks, calendar, reminders, games, reading, learning, finance, media, editing };
 const TOOLS = [['themes', 'palette', 'Theme Manager'], ['modules', 'tune', 'Manage Modules'], ['settings', 'settings', 'Settings']];
 
 export const app = { boot: null };
@@ -59,18 +65,18 @@ export async function show() {
   navigation(name);
   const header = document.getElementById('header');
   const main = document.getElementById('main');
-  header.replaceChildren();
-  main.replaceChildren();
+  fill(header);
+  fill(main);
   const view = {
     current: () => mine === turn,
     header(title, subtitle, ...actions) {
       if (mine !== turn) return;
-      header.replaceChildren(h('div', {}, h('h1', {}, title), subtitle && h('p', { class: 'mono soft' }, subtitle)),
+      fill(header, h('div', {}, h('h1', {}, title), subtitle && h('p', { class: 'mono soft' }, subtitle)),
         h('div', { class: 'actions' }, actions));
       document.title = `${title} – TempestHome`;
     },
     add(...nodes) { if (mine === turn) main.append(...nodes); },
-    clear() { if (mine === turn) main.replaceChildren(); },
+    clear() { if (mine === turn) fill(main); },
     onTheme: onThemeChange,
     app,
     refresh: async () => { app.boot = await call('boot'); window.tempestSettings = app.boot.settings; navigation(page()); },
@@ -79,7 +85,7 @@ export async function show() {
     cleanup = (await PAGES[name](view)) || null;
   } catch (problem) {
     console.error(problem);
-    if (mine === turn) main.replaceChildren(h('div', { class: 'card' }, h('h2', {}, 'This page could not be shown'), h('p', { class: 'soft' }, problem.message)));
+    if (mine === turn) fill(main, h('div', { class: 'card' }, h('h2', {}, 'This page could not be shown'), h('p', { class: 'soft' }, problem.message)));
   }
 }
 

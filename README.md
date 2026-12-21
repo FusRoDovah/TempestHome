@@ -27,9 +27,15 @@ Tests:
 | Setup | First start: choose modules, date and time format, and a theme with a live preview. Can be skipped. |
 | Dashboard | Clock, shortcuts to the Tempest apps, the current theme, active modules. |
 | Tasks, Calendar, Reminders | Module “Calendar & Tasks”: tasks with priorities, due dates, categories, tags, subtasks and repetition; views, search and filters. Calendar with month, week, day and agenda views, repeating appointments and task deadlines. Reminders with snoozing, linked to tasks or appointments; Windows notifications while Home runs. Times are the local time of this computer. |
-| Applications | Finds installed Tempest apps, installs and updates them from GitHub Releases, uninstalls the ones it installed, locates manually installed ones. |
+| Applications | Finds installed Tempest apps, installs and updates them from GitHub Releases, uninstalls the ones it installed, locates manually installed ones. Your own shortcuts to programs, folders, files and web pages, with categories and pins. A program starts only after you confirmed it once. |
+| Finance | Income and expenses you enter, repeating payments, monthly budgets per category, savings goals, a 12-month chart, CSV import (English and German bank exports) and export. No bank connection. Amounts can be hidden. |
+| Learning | Subjects with goals, courses with lesson progress, notes, resources, milestones and a study log. Study tasks and study times go into the planner with the subject as category. |
+| Music & Media | Shortcuts to music, videos and folders (files open in TempestPlayer when installed), and what TempestPlayer, TempestWatch and TempestDL share. |
+| Reading | Books with status, pages, ratings, reading lists, a yearly goal and statistics; what TempestRead shares. |
+| Games | Game library with statuses, ratings, covers, playtime, platforms and collections. Games can be started from Home after one confirmation. |
+| Editing | Opens TempestEdit, favorite files and folders, and TempestEdit's recent work. |
 | Theme Manager | Theme modes (global with overrides, global, individual), the theme for each app, the theme library, import, export and favorites. |
-| Modules | Switch parts of Home on and off and reorder them. Planned modules are shown but cannot be switched on yet. |
+| Modules | Switch parts of Home on and off and reorder them. Switching off hides a module; its data stays. |
 | Taskbar | Tray icon. Its right-click menu opens any installed Tempest app, opens Home or quits. Closing the window keeps Home in the tray (can be turned off). |
 
 ## Privacy
@@ -37,6 +43,8 @@ Tests:
 - No account, everything stays on this computer.
 - Home only connects to GitHub (api.github.com and the release downloads), and only when you press **Check GitHub** or **Install**.
 - Fonts and icons are bundled. Nothing loads from Google or any other online source.
+- Other Tempest apps can share their recent activity in `%APPDATA%\Tempest\activity\<app>.json`. Home only reads these files, and each app can be switched off in Settings → Integrations.
+- Covers you add are copied into Home's data folder. Web links open in your normal browser.
 
 ## Installing apps
 

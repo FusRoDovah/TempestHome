@@ -18,7 +18,15 @@ from tempesthome import APP_NAME, __version__
 from tempesthome.core.catalog import BY_ID as APPS_BY_ID
 from tempesthome.core.errors import AppError
 from tempesthome.core.paths import programs_dir
+from tempesthome.services import activity
 from tempesthome.services.apps import Apps
+from tempesthome.services.finance import Finance
+from tempesthome.services.games import Games
+from tempesthome.services.launcher import Launcher
+from tempesthome.services.learning import Learning
+from tempesthome.services.pictures import Pictures
+from tempesthome.services.reading import Reading
+from tempesthome.services.shortcuts import Shortcuts
 from tempesthome.services.installer import Installer, newer
 from tempesthome.services.modules import Modules
 from tempesthome.services.planner import Planner
@@ -35,13 +43,23 @@ class Api:
                  choose_file: Callable[[str], str | None] | None = None,
                  save_file: Callable[[str], str | None] | None = None,
                  themes: Themes | None = None,
-                 installer: Installer | None = None) -> None:
+                 installer: Installer | None = None,
+                 choose_folder: Callable[[], str | None] | None = None,
+                 launcher: Launcher | None = None) -> None:
         self._folder = folder
         self._db = Database(folder / "home.db")
         self._settings = Settings(self._db)
         self._modules = Modules(self._db)
         self._apps = Apps(self._db)
         self._planner = Planner(self._db)
+        self._games = Games(self._db)
+        self._reading = Reading(self._db)
+        self._learning = Learning(self._db)
+        self._finance = Finance(self._db)
+        self._shortcuts = Shortcuts(self._db)
+        self._pictures = Pictures(folder / "images")
+        self._launcher = launcher or Launcher()
+        self._choose_folder = choose_folder
         self._themes = themes or Themes()
         self._installer = installer or Installer(folder, self._installed)
         self._choose_file = choose_file
@@ -186,6 +204,228 @@ class Api:
     def reminder_delete(self, reminder: str) -> dict[str, Any]:
         self._planner.reminder_delete(reminder)
         return self._planner.state()
+
+    # files the user picks -------------------------------------------------------------------------
+    def _pick(self, what: str) -> str | None:
+        if self._choose_file is None:
+            raise AppError("Choosing files is not possible here")
+        return self._choose_file(what)
+
+    def _save_as(self, name: str) -> str | None:
+        if self._save_file is None:
+            raise AppError("Saving files is not possible here")
+        return self._save_file(name)
+
+    def _cover(self, records, item_id: str, remove: bool) -> dict | None:
+        old = records.raw(item_id)
+        if remove:
+            records.update(item_id, cover=None)
+        else:
+            chosen = self._pick("image")
+            if not chosen:
+                return None
+            records.update(item_id, cover=self._pictures.add(chosen))
+        self._pictures.remove(old["cover"])
+        return records.get(item_id)
+
+    # games ---------------------------------------------------------------------------------------------
+    def games(self) -> dict[str, Any]:
+        return self._games.state()
+
+    def game_save(self, game: dict) -> dict[str, Any]:
+        saved = self._games.records.save(game)
+        return {"saved": saved, **self._games.state()}
+
+    def game_delete(self, game: str) -> dict[str, Any]:
+        self._pictures.remove(self._games.records.delete(game)["cover"])
+        return self._games.state()
+
+    def game_cover(self, game: str, remove: bool = False) -> dict[str, Any]:
+        self._cover(self._games.records, game, bool(remove))
+        return self._games.state()
+
+    def game_time(self, game: str, minutes: int) -> dict[str, Any]:
+        self._games.add_time(game, minutes)
+        return self._games.state()
+
+    def game_program(self, game: str, remove: bool = False) -> dict[str, Any]:
+        chosen = None if remove else self._pick("program")
+        if chosen or remove:
+            self._games.set_program(game, chosen)
+        return self._games.state()
+
+    def game_launch(self, game: str, trust: bool = False) -> dict[str, Any]:
+        answer = self._games.launch(game, bool(trust), self._launcher)
+        return {**answer, **self._games.state()}
+
+    # reading -------------------------------------------------------------------------------------------
+    def reading(self) -> dict[str, Any]:
+        state = self._reading.state(self._settings.get("reading_goal"))
+        state["tempestread"] = self._shared("tempestread")
+        return state
+
+    def book_save(self, book: dict) -> dict[str, Any]:
+        saved = self._reading.records.save(book)
+        return {"saved": saved, **self.reading()}
+
+    def book_delete(self, book: str) -> dict[str, Any]:
+        self._pictures.remove(self._reading.records.delete(book)["cover"])
+        return self.reading()
+
+    def book_cover(self, book: str, remove: bool = False) -> dict[str, Any]:
+        self._cover(self._reading.records, book, bool(remove))
+        return self.reading()
+
+    def book_progress(self, book: str, page: int) -> dict[str, Any]:
+        self._reading.progress(book, page)
+        return self.reading()
+
+    # learning -----------------------------------------------------------------------------------------
+    def learning(self) -> dict[str, Any]:
+        return self._learning.state()
+
+    def subject_save(self, subject: dict) -> dict[str, Any]:
+        saved = self._learning.subjects.save(subject)
+        return {"saved": saved, **self._learning.state()}
+
+    def subject_delete(self, subject: str) -> dict[str, Any]:
+        self._learning.delete_subject(subject)
+        return self._learning.state()
+
+    def course_save(self, course: dict) -> dict[str, Any]:
+        self._learning.courses.save(course)
+        return self._learning.state()
+
+    def course_delete(self, course: str) -> dict[str, Any]:
+        self._learning.courses.delete(course)
+        return self._learning.state()
+
+    def course_step(self, course: str, by: int) -> dict[str, Any]:
+        self._learning.step(course, by)
+        return self._learning.state()
+
+    def study_save(self, entry: dict) -> dict[str, Any]:
+        self._learning.entries.save(entry)
+        return self._learning.state()
+
+    def study_delete(self, entry: str) -> dict[str, Any]:
+        self._learning.entries.delete(entry)
+        return self._learning.state()
+
+    def milestone_done(self, entry: str, done: bool) -> dict[str, Any]:
+        self._learning.milestone(entry, bool(done))
+        return self._learning.state()
+
+    # finance ----------------------------------------------------------------------------------------
+    def finance(self, month: str | None = None) -> dict[str, Any]:
+        return self._finance.state(month)
+
+    def money_save(self, entry: dict, month: str | None = None) -> dict[str, Any]:
+        self._finance.transactions.save(entry)
+        return self._finance.state(month)
+
+    def money_delete(self, entry: str, month: str | None = None) -> dict[str, Any]:
+        self._finance.transactions.delete(entry)
+        return self._finance.state(month)
+
+    def repeating_save(self, entry: dict, month: str | None = None) -> dict[str, Any]:
+        self._finance.recurring.save(entry)
+        return self._finance.state(month)
+
+    def repeating_delete(self, entry: str, month: str | None = None) -> dict[str, Any]:
+        """Stops a repeating payment. What it already entered stays."""
+        self._finance.recurring.delete(entry)
+        return self._finance.state(month)
+
+    def budget_save(self, budget: dict, month: str | None = None) -> dict[str, Any]:
+        self._finance.budgets.save(budget)
+        return self._finance.state(month)
+
+    def budget_delete(self, budget: str, month: str | None = None) -> dict[str, Any]:
+        self._finance.budgets.delete(budget)
+        return self._finance.state(month)
+
+    def goal_save(self, goal: dict, month: str | None = None) -> dict[str, Any]:
+        self._finance.goals.save(goal)
+        return self._finance.state(month)
+
+    def goal_delete(self, goal: str, month: str | None = None) -> dict[str, Any]:
+        self._finance.goals.delete(goal)
+        return self._finance.state(month)
+
+    def goal_add(self, goal: str, amount: Any, take: bool = False, month: str | None = None) -> dict[str, Any]:
+        self._finance.goal_add(goal, amount, bool(take))
+        return self._finance.state(month)
+
+    def finance_import(self, month: str | None = None) -> dict[str, Any]:
+        chosen = self._pick("csv")
+        result = self._finance.import_csv(chosen) if chosen else None
+        return {"imported": result, **self._finance.state(month)}
+
+    def finance_export(self) -> dict[str, Any] | None:
+        target = self._save_as("tempesthome-finance.csv")
+        if not target:
+            return None
+        return {"file": target, "count": self._finance.export_csv(target)}
+
+    # shortcuts (applications, media, editing) -----------------------------------------------------------
+    def shortcuts(self, module: str) -> list[dict]:
+        return self._shortcuts.list(module)
+
+    def shortcut_add(self, module: str, kind: str, target: str | None = None, title: str = "", category: str = "") -> list[dict]:
+        if kind in ("program", "file", "folder"):
+            target = (self._choose_folder() if self._choose_folder else None) if kind == "folder" else \
+                self._pick("media" if module == "media" and kind == "file" else kind)
+            if not target:
+                return self._shortcuts.list(module)
+        self._shortcuts.add({"module": module, "kind": kind, "target": target, "title": title, "category": category})
+        return self._shortcuts.list(module)
+
+    def shortcut_save(self, shortcut: dict) -> list[dict]:
+        saved = self._shortcuts.records.save(shortcut)
+        return self._shortcuts.list(saved["module"])
+
+    def shortcut_move(self, shortcut: str, step: int) -> list[dict]:
+        self._shortcuts.move(shortcut, step)
+        return self._shortcuts.list(self._shortcuts.records.raw(shortcut)["module"])
+
+    def shortcut_delete(self, shortcut: str) -> list[dict]:
+        return self._shortcuts.list(self._shortcuts.records.delete(shortcut)["module"])
+
+    def shortcut_open(self, shortcut: str, trust: bool = False) -> dict[str, Any]:
+        item = self._shortcuts.records.raw(shortcut)
+        helper = {"media": "tempestplayer", "editing": "tempestedit"}.get(item["module"])
+        program = None
+        if helper and item["kind"] == "file":
+            found = next((a for a in self._apps.status() if a["id"] == helper and a["installed"]), None)
+            program = Path(found["path"]) if found else None
+        answer = self._shortcuts.open(shortcut, bool(trust), self._launcher, program)
+        return {**answer, "list": self._shortcuts.list(item["module"])}
+
+    def open_link(self, url: str) -> None:
+        """Opens a saved web address (course, resource) in the user's browser."""
+        self._launcher.open("link", url)
+
+    # what other Tempest apps share ---------------------------------------------------------------------
+    def _shared(self, app: str) -> dict[str, Any]:
+        installed = next((a["installed"] for a in self._apps.status() if a["id"] == app), False)
+        if not self._settings.get(f"share_{app}"):
+            return {"app": app, "enabled": False, "installed": installed, "shared": False, "items": []}
+        return {"app": app, "enabled": True, "installed": installed,
+                **activity.read(self._themes.store.root / "activity", app)}
+
+    def activity(self, apps: list | None = None) -> dict[str, Any]:
+        wanted = apps if isinstance(apps, list) else list(activity.APPS)
+        return {app: self._shared(app) for app in wanted if app in activity.APPS}
+
+    def activity_open(self, app: str, path: str) -> None:
+        """Opens a file another Tempest app listed, with that app. Only paths from its own list are accepted."""
+        shared = self._shared(app)
+        if not shared["shared"] or not any(i["path"] == path for i in shared["items"] if i["path"]):
+            raise AppError("This entry is not in the app's list any more")
+        found = next((a for a in self._apps.status() if a["id"] == app and a["installed"]), None)
+        kind = "folder" if Path(path).is_dir() else "file"
+        self._launcher.open(kind, path, with_program=Path(found["path"]) if found and kind == "file" else None)
 
     # modules ------------------------------------------------------------------------------------
     def modules(self) -> list[dict]:

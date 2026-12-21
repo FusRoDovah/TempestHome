@@ -1,7 +1,7 @@
 // Tasks (spec section 6): views, search, filters, sorting, subtasks, repetition.
 
 import { call } from '../api.js';
-import { attempt, h, icon, inputOf, select, toast } from '../dom.js';
+import { attempt, fill, h, icon, inputOf, select, toast } from '../dom.js';
 import { relativeDay, timeOf, today } from '../format.js';
 import { PRIORITIES, emptyNote, priorityChip, priorityName, reminderDialog, taskDialog } from '../planner.js';
 
@@ -136,14 +136,14 @@ export async function tasks(view) {
   }
 
   function draw() {
-    side.replaceChildren(
+    fill(side,
       h('nav', { class: 'stack side-nav', 'aria-label': 'Task views' }, VIEWS.map(([id, label, sym]) =>
         h('button', { type: 'button', 'aria-current': ui.view === id ? 'page' : null, onclick: () => { ui.view = id; draw(); } },
           icon(sym), h('span', { class: 'grow' }, label), h('span', { class: 'mono faint' }, String(count(id)))))));
 
     const search = inputOf('search', ui.search, { placeholder: 'Search tasks', 'aria-label': 'Search tasks', class: 'grow' });
     search.addEventListener('input', () => { ui.search = search.value; drawList(); });
-    bar.replaceChildren(search,
+    fill(bar, search,
       select([['', 'All categories'], ...state.categories.map((c) => [c, c])], ui.category,
         { 'aria-label': 'Category', onchange: (e) => { ui.category = e.target.value; draw(); } }),
       select([['', 'All tags'], ...state.tags.map((t) => [t, `#${t}`])], ui.tag,
@@ -157,10 +157,10 @@ export async function tasks(view) {
     if (!items.length) {
       const text = state.tasks.length === 0 ? 'No tasks yet. Add the first one, with a due date and priority if you like.'
         : ui.search || ui.category || ui.tag ? 'No task matches the search and filters.' : 'Nothing here.';
-      list.replaceChildren(emptyNote(text, state.tasks.length === 0 && h('button', { class: 'btn primary', onclick: () => edit({}) }, icon('add'), 'New task')));
+      fill(list, emptyNote(text, state.tasks.length === 0 && h('button', { class: 'btn primary', onclick: () => edit({}) }, icon('add'), 'New task')));
       return;
     }
-    list.replaceChildren(...groups(items).filter(([, g]) => g.length).map(([name, g]) =>
+    fill(list, ...groups(items).filter(([, g]) => g.length).map(([name, g]) =>
       h('section', { class: 'card task-list' }, name && h('h3', { class: 'group-head' }, name, h('span', { class: 'mono faint' }, String(g.length))), g.map(row))));
   }
 

@@ -1,7 +1,7 @@
 // Calendar (spec section 7): month, week, day and agenda views, appointments and task deadlines.
 
 import { call } from '../api.js';
-import { attempt, h, icon, segmented, toast } from '../dom.js';
+import { attempt, fill, h, icon, segmented, toast } from '../dom.js';
 import { addDays, formatDate, isoDay, parseLocal, relativeDay, shortDate, timeOf, today } from '../format.js';
 import { emptyNote, eventDialog, priorityChip, taskDialog } from '../planner.js';
 
@@ -170,7 +170,7 @@ export async function calendar(view) {
     const t0 = today();
     const soon = state.tasks.filter((t) => !t.parent_id && !t.done && t.due_date && t.due_date <= addDays(t0, 14))
       .sort((a, b) => a.due_date.localeCompare(b.due_date) || b.priority - a.priority);
-    side.replaceChildren(
+    fill(side,
       h('section', { class: 'card' }, h('div', { class: 'card-head' }, h('h2', {}, icon('alarm'), 'Upcoming deadlines')),
         soon.length ? h('div', { class: 'stack', style: { gap: '8px' } }, soon.slice(0, 12).map((t) => h('button', { type: 'button', class: 'deadline', onclick: () => openTask(t) },
           h('span', { class: 'clip' }, t.title),
@@ -180,14 +180,14 @@ export async function calendar(view) {
   }
 
   function draw() {
-    head.replaceChildren(
+    fill(head,
       h('div', { class: 'row' },
         h('button', { class: 'btn icon-only', 'aria-label': 'Previous', onclick: () => step(-1) }, icon('chevron_left')),
         h('button', { class: 'btn small', onclick: () => { ui.day = today(); load(); } }, 'Today'),
         h('button', { class: 'btn icon-only', 'aria-label': 'Next', onclick: () => step(1) }, icon('chevron_right')),
         h('h2', {}, title())),
       segmented(VIEWS, ui.view, (v) => { ui.view = v; load(); }, 'Calendar view'));
-    body.replaceChildren({ month, week, day: dayView, agenda }[ui.view]());
+    fill(body, { month, week, day: dayView, agenda }[ui.view]());
     side.hidden = ui.view === 'week';  // the week columns need the room and show the deadlines themselves
     drawSide();
   }

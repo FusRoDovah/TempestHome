@@ -52,9 +52,22 @@ def main() -> None:
 
     window: Any = None
 
+    kinds = {
+        "theme": ("Tempest themes (*.tempest-theme;*.json)",),
+        "image": ("Pictures (*.png;*.jpg;*.jpeg;*.gif;*.webp)",),
+        "program": ("Programs (*.exe;*.lnk)",),
+        "csv": ("CSV files (*.csv;*.txt)",),
+        "media": ("Music and videos (*.mp3;*.flac;*.wav;*.ogg;*.opus;*.m4a;*.aac;*.wma;*.mp4;*.mkv;*.webm;*.avi;*.mov;*.m3u;*.m3u8)", "All files (*.*)"),
+        "file": ("All files (*.*)",),
+    }
+
     def choose_file(what: str) -> str | None:
-        types = ("Tempest themes (*.tempest-theme;*.json)",) if what == "theme" else (f"{what} ({what})",)
+        types = kinds.get(what, (f"{what} ({what})",))
         chosen = window.create_file_dialog(webview.FileDialog.OPEN, file_types=types)
+        return chosen[0] if chosen else None
+
+    def choose_folder() -> str | None:
+        chosen = window.create_file_dialog(webview.FileDialog.FOLDER)
         return chosen[0] if chosen else None
 
     def save_file(name: str) -> str | None:
@@ -62,7 +75,7 @@ def main() -> None:
         return (chosen if isinstance(chosen, str) else chosen[0]) if chosen else None
 
     try:
-        api = Api(paths.data_dir(), choose_file=choose_file, save_file=save_file)
+        api = Api(paths.data_dir(), choose_file=choose_file, save_file=save_file, choose_folder=choose_folder)
     except AppError as problem:
         _message(str(problem))
         return
@@ -71,7 +84,7 @@ def main() -> None:
         _message(f"TempestHome's data could not be opened. Safety copies are in\n{paths.data_dir() / 'backups'}")
         return
 
-    server = Server(api, paths.resource("ui"), themes_data_dir())
+    server = Server(api, paths.resource("ui"), themes_data_dir(), pictures=paths.data_dir() / "images")
     tray = Tray(keep_running=lambda: api._settings.get("keep_in_tray"),
                 open_page=lambda page: window.evaluate_js(f"location.hash = '#/{page}'"),
                 installed=api._apps.installed, launch=api._apps.launch)

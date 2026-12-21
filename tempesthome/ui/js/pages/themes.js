@@ -1,7 +1,7 @@
 // Theme Manager (spec sections 21, 22, 24, 25): modes, global theme, per-app themes, library, import/export.
 
 import { call } from '../api.js';
-import { attempt, confirmDialog, h, icon, toast } from '../dom.js';
+import { attempt, confirmDialog, fill, h, icon, toast } from '../dom.js';
 
 const MODES = {
   'global-with-overrides': ['layers', 'Global with overrides', 'One theme everywhere; selected apps can use their own. Recommended.'],
@@ -66,7 +66,7 @@ export async function themes(view) {
   }
 
   function drawModes() {
-    modeBox.replaceChildren(
+    fill(modeBox,
       h('div', { class: 'card-head' }, h('h2', {}, icon('settings_suggest'), 'Theme mode')),
       h('div', { class: 'mode-cards' }, Object.entries(MODES).map(([key, [sym, title, text]]) =>
         h('button', { type: 'button', class: 'mode-card', 'aria-pressed': String(state.mode === key),
@@ -77,7 +77,7 @@ export async function themes(view) {
   function drawApps() {
     const options = (current) => [h('option', { value: '' }, 'Follow global theme'),
       ...state.themes.map((t) => h('option', { value: t.id, selected: t.id === current ? true : null }, t.name))];
-    appsBox.replaceChildren(
+    fill(appsBox,
       h('div', { class: 'card-head' }, h('h2', {}, icon('apps'), 'Themes per app'),
         h('span', { class: 'mono soft' }, `Global: ${name(state.global)}`)),
       h('table', { class: 'list' },
@@ -109,7 +109,7 @@ export async function themes(view) {
     let shown = state.themes.filter(lists[filter][1]);
     if (filter === 'recent') shown = state.recent.map((id) => state.themes.find((t) => t.id === id)).filter(Boolean);
     const sel = state.themes.find((t) => t.id === selected) ?? state.themes[0];
-    libBox.replaceChildren(
+    fill(libBox,
       h('div', { class: 'card-head' }, h('h2', {}, icon('style'), 'Theme library'),
         h('div', { class: 'segmented', role: 'group', 'aria-label': 'Show' }, Object.entries(lists).map(([key, [label]]) =>
           h('button', { type: 'button', 'aria-pressed': String(filter === key), onclick: () => { filter = key; drawLibrary(); } }, label)))),

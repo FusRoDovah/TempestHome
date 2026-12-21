@@ -100,4 +100,118 @@ STEPS: list[str] = [
         at TEXT NOT NULL
     );
     """,
+    # 3: libraries (games, books), learning, finance, shortcuts and pictures
+    """
+    CREATE TABLE games (
+        id TEXT PRIMARY KEY,
+        title TEXT NOT NULL,
+        platform TEXT NOT NULL DEFAULT '',
+        status TEXT NOT NULL DEFAULT 'backlog'
+            CHECK (status IN ('playing', 'completed', 'on_hold', 'dropped', 'backlog', 'wishlist')),
+        rating INTEGER CHECK (rating BETWEEN 1 AND 10),     -- personal rating, 10 = five stars
+        minutes INTEGER NOT NULL DEFAULT 0,                 -- recorded playtime
+        notes TEXT NOT NULL DEFAULT '',
+        collections TEXT NOT NULL DEFAULT '[]',             -- JSON list of names
+        cover TEXT,                                         -- picture file in images/
+        program TEXT,                                       -- a game file the user chose, to start the game
+        trusted INTEGER NOT NULL DEFAULT 0,                 -- the user confirmed starting that program
+        started TEXT, finished TEXT,
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL, deleted_at TEXT
+    );
+    CREATE TABLE books (
+        id TEXT PRIMARY KEY,
+        title TEXT NOT NULL,
+        author TEXT NOT NULL DEFAULT '',
+        status TEXT NOT NULL DEFAULT 'planned' CHECK (status IN ('reading', 'planned', 'completed', 'dropped')),
+        pages INTEGER, page INTEGER NOT NULL DEFAULT 0,
+        rating INTEGER CHECK (rating BETWEEN 1 AND 10),
+        notes TEXT NOT NULL DEFAULT '',
+        lists TEXT NOT NULL DEFAULT '[]',                   -- JSON list of reading list names
+        cover TEXT,
+        started TEXT, finished TEXT,
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL, deleted_at TEXT
+    );
+    CREATE TABLE subjects (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        description TEXT NOT NULL DEFAULT '',
+        goal TEXT NOT NULL DEFAULT '',
+        status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'paused', 'done')),
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL, deleted_at TEXT
+    );
+    CREATE TABLE courses (
+        id TEXT PRIMARY KEY,
+        subject_id TEXT NOT NULL,
+        title TEXT NOT NULL,
+        provider TEXT NOT NULL DEFAULT '',
+        url TEXT NOT NULL DEFAULT '',
+        lessons INTEGER, done_lessons INTEGER NOT NULL DEFAULT 0,
+        status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'planned', 'done')),
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL, deleted_at TEXT
+    );
+    CREATE TABLE study_entries (
+        id TEXT PRIMARY KEY,
+        subject_id TEXT NOT NULL,
+        course_id TEXT,
+        kind TEXT NOT NULL CHECK (kind IN ('note', 'resource', 'milestone', 'session')),
+        title TEXT NOT NULL,
+        body TEXT NOT NULL DEFAULT '',
+        url TEXT NOT NULL DEFAULT '',
+        day TEXT,                       -- milestone: target date; session: the day studied
+        minutes INTEGER,                -- session length
+        done_at TEXT,                   -- milestone reached
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL, deleted_at TEXT
+    );
+    CREATE TABLE transactions (
+        id TEXT PRIMARY KEY,
+        kind TEXT NOT NULL CHECK (kind IN ('income', 'expense')),
+        cents INTEGER NOT NULL CHECK (cents > 0),
+        day TEXT NOT NULL,
+        category TEXT NOT NULL DEFAULT '',
+        note TEXT NOT NULL DEFAULT '',
+        source TEXT NOT NULL DEFAULT 'manual' CHECK (source IN ('manual', 'recurring', 'imported')),
+        recurring_id TEXT,
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL, deleted_at TEXT
+    );
+    CREATE INDEX transactions_day ON transactions (day);
+    CREATE TABLE recurring_money (
+        id TEXT PRIMARY KEY,
+        kind TEXT NOT NULL CHECK (kind IN ('income', 'expense')),
+        cents INTEGER NOT NULL CHECK (cents > 0),
+        category TEXT NOT NULL DEFAULT '',
+        note TEXT NOT NULL DEFAULT '',
+        anchor TEXT NOT NULL,           -- first date
+        recurrence TEXT NOT NULL,       -- JSON rule
+        booked_until TEXT,              -- last date already entered as a transaction
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL, deleted_at TEXT
+    );
+    CREATE TABLE budgets (
+        id TEXT PRIMARY KEY,
+        category TEXT NOT NULL,
+        cents INTEGER NOT NULL CHECK (cents > 0),   -- per month
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL, deleted_at TEXT
+    );
+    CREATE TABLE savings_goals (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        target_cents INTEGER NOT NULL CHECK (target_cents > 0),
+        saved_cents INTEGER NOT NULL DEFAULT 0 CHECK (saved_cents >= 0),
+        day TEXT,                       -- target date
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL, deleted_at TEXT
+    );
+    CREATE TABLE shortcuts (
+        id TEXT PRIMARY KEY,
+        module TEXT NOT NULL,           -- applications, media or editing
+        kind TEXT NOT NULL CHECK (kind IN ('program', 'file', 'folder', 'link')),
+        title TEXT NOT NULL,
+        target TEXT NOT NULL,           -- a path the user chose, or a web address
+        category TEXT NOT NULL DEFAULT '',
+        pinned INTEGER NOT NULL DEFAULT 0,
+        trusted INTEGER NOT NULL DEFAULT 0,  -- the user confirmed starting this program
+        position INTEGER NOT NULL DEFAULT 0,
+        used_at TEXT,
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL, deleted_at TEXT
+    );
+    """,
 ]
