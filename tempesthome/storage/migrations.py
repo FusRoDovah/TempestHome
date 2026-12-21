@@ -223,4 +223,13 @@ STEPS: list[str] = [
         created_at TEXT NOT NULL, updated_at TEXT NOT NULL, deleted_at TEXT
     );
     """,
+    # 5: colour palettes saved in the Theme Creator. colors is a JSON object of theme colour tokens.
+    """
+    CREATE TABLE palettes (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        colors TEXT NOT NULL,
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL, deleted_at TEXT
+    );
+    """,
 ]

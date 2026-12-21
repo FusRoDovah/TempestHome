@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import logging
 import os
 import subprocess
@@ -27,6 +28,7 @@ from tempesthome.services.launcher import Launcher
 from tempesthome.services.learning import Learning
 from tempesthome.services.pictures import Pictures
 from tempesthome.services.reading import Reading
+from tempesthome.services.records import Records
 from tempesthome.services.shortcuts import Shortcuts
 from tempesthome.services.installer import Installer, newer
 from tempesthome.services.modules import Modules
@@ -38,6 +40,22 @@ from tempesthome.storage.database import Database
 from tempesthome.system import autostart
 
 log = logging.getLogger(__name__)
+
+
+def _clean_palette(d: dict, old: dict | None) -> dict:
+    """A saved palette: a name and some of the theme color tokens, each a valid color."""
+    from tempest_themes.colors import is_color
+    from tempest_themes.validate import COLOR_KEYS
+
+    from tempesthome.core import fields as F
+    colors = d.get("colors")
+    if not isinstance(colors, dict) or not colors or not set(colors) <= set(COLOR_KEYS) or not all(is_color(v) for v in colors.values()):
+        raise AppError("A palette needs valid theme colors")
+    return {"name": F.text(d.get("name"), "Name", 60, required=True), "colors": json.dumps(colors)}
+
+
+def _palette_out(r: dict) -> dict:
+    return {"id": r["id"], "name": r["name"], "colors": json.loads(r["colors"])}
 
 
 class Api:
@@ -60,6 +78,7 @@ class Api:
         self._finance = Finance(self._db)
         self._shortcuts = Shortcuts(self._db)
         self._widgets = Widgets(self._db)
+        self._palettes = Records(self._db, "palettes", _clean_palette, _palette_out, order="name COLLATE NOCASE")
         self._data = Data(self._db, folder / "images")
         self._notice: Callable[[dict], None] | None = None
         self._pictures = Pictures(folder / "images")
@@ -707,6 +726,32 @@ class Api:
             return None
         self._themes.export_file(theme, target)
         return target
+
+    # Theme Creator ----------------------------------------------------------------------------------
+    def theme_creator(self) -> dict[str, Any]:
+        return {**self._themes.creator(), "palettes": self._palettes.list()}
+
+    def theme_check(self, theme: dict) -> dict[str, Any]:
+        return self._themes.check(theme)
+
+    def theme_save(self, theme: dict, motif_from: str | None = None, motif_svg: str | None = None, copy: bool = False) -> dict[str, Any]:
+        saved = self._themes.save(theme, motif_from, motif_svg, bool(copy))
+        self._theme_stamp += 1
+        return {"saved": saved, **self.theme_details(saved["id"])}
+
+    def theme_history(self, theme: str) -> list[dict]:
+        return self._themes.history(theme)
+
+    def theme_version(self, theme: str, version: str) -> dict[str, Any]:
+        return self._themes.version(theme, version)
+
+    def palette_save(self, palette: dict) -> list[dict]:
+        self._palettes.save(palette)
+        return self._palettes.list()
+
+    def palette_delete(self, palette: str) -> list[dict]:
+        self._palettes.delete(palette)
+        return self._palettes.list()
 
     def theme_delete(self, theme: str) -> dict:
         self._themes.delete(theme)

@@ -7,10 +7,17 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from tempest_themes import (MODES, ThemeError, ThemeStore, accessibility_report, compatibility,
-                            known_apps)
+import json
+import re
 
+from tempest_themes import (MODES, ThemeError, ThemeStore, accessibility_report, compatibility,
+                            data_dir, known_apps, validate_theme)
+from tempest_themes.colors import is_color
+from tempest_themes.validate import COLOR_KEYS
+
+from tempesthome.core import fields as F
 from tempesthome.core.errors import AppError
+from tempesthome.core.presets import PRESETS
 
 APP_ID = "tempesthome"
 
@@ -108,3 +115,71 @@ class Themes:
         if cfg["global"] == theme_id or any(e.get("theme") == theme_id for e in cfg["apps"].values()):
             raise AppError("This theme is in use. Choose another theme for those apps first.")
         self._guard(self.store.delete_theme, theme_id)
+
+    # Theme Creator (spec section 23) ------------------------------------------------------------
+    def creator(self) -> dict:
+        """What the Theme Creator offers: fonts, starting points, motifs and what each app shows."""
+        fonts = json.loads((data_dir() / "fonts" / "fonts.json").read_text(encoding="utf-8"))
+        themes = self.store.list_themes()
+        return {
+            "colorKeys": list(COLOR_KEYS),
+            "fonts": [{"id": f["id"], "family": f["family"], "roles": f["roles"]} for f in fonts["fonts"]],
+            "themes": [{"id": t.id, "name": t.data["name"], "builtIn": bool(t.data.get("builtIn")), "mode": t.data["mode"],
+                        "motif": (t.data.get("motif") or {}).get("label") if t.data.get("motif") else None} for t in themes],
+            "presets": list(PRESETS),
+            "apps": [{"id": a["id"], "name": a["name"], "capabilities": a["capabilities"]} for a in known_apps()],
+        }
+
+    def check(self, data: object) -> dict:
+        """Problems that would stop saving, and the readability of the color pairs. Changes nothing."""
+        problem = None
+        try:
+            validate_theme(data)
+        except ThemeError as error:
+            problem = str(error)
+        contrast = []
+        if isinstance(data, dict) and isinstance(data.get("colors"), dict) and data.get("mode") in ("dark", "light") \
+                and all(is_color(data["colors"].get(k)) for k in COLOR_KEYS):
+            contrast = accessibility_report(data)
+        return {"problem": problem, "contrast": contrast}
+
+    def _motif_of(self, theme_id: str) -> str:
+        for t in self.store.list_themes():
+            if t.id == theme_id and t.data.get("motif"):
+                return (t.folder / "motif.svg").read_text(encoding="utf-8")
+        raise AppError("That background art is not available any more")
+
+    def save(self, data: object, motif_from: str | None = None, motif_svg: str | None = None, copy: bool = False) -> dict:
+        """Saves the theme as a custom theme. A built-in theme, or copy=True, gives a new theme;
+        a custom theme with the same id gets a new version (the old one is kept in its history)."""
+        if not isinstance(data, dict):
+            raise AppError("This is not a theme")
+        data = dict(data)
+        name = F.text(data.get("name"), "Name", 64, required=True)
+        existing = {t.id: t for t in self.store.list_themes()}
+        current = existing.get(data.get("id")) if isinstance(data.get("id"), str) else None
+        if copy or current is None or current.data.get("builtIn"):
+            data["id"] = self.store.new_theme_id(name)
+            data["version"] = "1.0.0"
+        else:
+            old = current.data.get("version", "1.0.0")
+            if data.get("version") == old and re.match(r"^\d+\.\d+\.\d+$", old):
+                major, minor, patch = (int(x) for x in old.split("."))
+                data["version"] = f"{major}.{minor}.{patch + 1}"
+        data["schemaVersion"] = 1
+        if data.get("motif"):
+            svg = motif_svg if isinstance(motif_svg, str) else self._motif_of(motif_from) if isinstance(motif_from, str) else None
+            if svg is None:
+                raise AppError("Choose the background art again")
+        else:
+            data.pop("motif", None)
+            svg = None
+        theme = self._guard(self.store.save_theme, data, svg)
+        return {"id": theme.id, "name": theme.data["name"], "version": theme.data["version"]}
+
+    def history(self, theme_id: str) -> list[dict]:
+        return self._guard(self.store.theme_history, theme_id)
+
+    def version(self, theme_id: str, version: str) -> dict:
+        data, motif = self._guard(self.store.read_version, theme_id, version)
+        return {"theme": data, "motif": motif}

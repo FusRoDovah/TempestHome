@@ -412,3 +412,71 @@ table.list th.amount, table.list td.amount { text-align: right; }
 .widget .card-head h2 { min-width: 0; }
 .plain-list { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
 .card h3 { font-size: 14px; margin-top: 4px; }
+
+/* ---- Theme Creator ---- */
+.creator { display: grid; grid-template-columns: minmax(380px, 460px) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 1150px) { .creator { grid-template-columns: 1fr; } }
+.creator-editor { position: sticky; top: 0; max-height: calc(100vh - 140px); overflow-y: auto; }
+.creator-tabs { flex-wrap: wrap; margin-bottom: 14px; }
+.creator-panel h3 { margin-top: 6px; }
+.creator-preview { display: flex; flex-direction: column; gap: 10px; }
+.color-row { display: flex; align-items: center; gap: 8px; padding: 4px 0; }
+.swatch { position: relative; width: 34px; height: 34px; flex-shrink: 0; border-radius: var(--t-radius); overflow: hidden; cursor: pointer;
+  border: 1px solid rgb(var(--t-outline-rgb) / 0.6);
+  background: repeating-conic-gradient(#888 0% 25%, #ddd 0% 50%) 50% / 12px 12px; }
+.swatch-fill { position: absolute; inset: 0; }
+.swatch input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; border: 0; padding: 0; }
+.color-row input.hex { width: 104px; }
+.color-row input.alpha { width: 58px; }
+input.invalid { border-color: var(--t-danger) !important; }
+.color-details { display: flex; flex-direction: column; gap: 6px; padding: 6px 0 10px 42px; }
+.color-details .num { display: inline-flex; align-items: center; gap: 4px; }
+.color-details .num input { width: 72px; }
+.preset { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 6px; font: inherit; font-size: 12px; color: inherit; cursor: pointer;
+  background: var(--t-surface-low); border: var(--t-border-width) solid var(--t-border); border-radius: 999px; }
+.preset:hover { border-color: var(--t-primary); }
+.preset-dots { display: inline-flex; }
+.preset-dots > span { width: 12px; height: 12px; border-radius: 50%; margin-left: -3px; border: 1px solid rgb(0 0 0 / 0.35); }
+.preset-dots > span:first-child { margin-left: 0; }
+.check-row { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: var(--t-radius-md); background: var(--t-surface-low); }
+.check-row > .icon { color: var(--t-success); }
+.check-row.fail > .icon { color: var(--t-warning); }
+.check-row .sample { font-weight: 700; padding: 2px 8px; border-radius: 4px; border: 1px solid rgb(var(--t-outline-rgb) / 0.4); }
+.mini-swatch { display: inline-block; width: 12px; height: 12px; border-radius: 3px; border: 1px solid rgb(0 0 0 / 0.3); }
+textarea.code { font-family: var(--t-font-mono); font-size: 12px; line-height: 17px; white-space: pre; }
+
+.pv-frame { position: relative; overflow: hidden; min-height: 560px; border-radius: var(--t-radius-lg); isolation: isolate;
+  background: var(--t-background); color: var(--t-on-surface); font-family: var(--t-font-body); border: 1px solid rgb(var(--t-outline-rgb) / 0.4); }
+.pv-motif { position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  background: linear-gradient(to bottom, var(--t-background), var(--t-surface-lowest), var(--t-background)); }
+.pv-motif > svg { position: absolute; inset: 0; width: 100%; height: 100%; opacity: var(--t-motif-opacity); }
+:root[data-motion="off"] .pv-motif * { animation-play-state: paused !important; }
+.pv-stage { position: relative; z-index: 1; }
+.pv-app { display: grid; grid-template-columns: 170px 1fr; min-height: 560px; }
+.pv-app.single { grid-template-columns: 1fr; }
+.pv-nav { display: flex; flex-direction: column; gap: 4px; padding: 14px 10px; background: rgb(var(--t-surface-lowest-rgb) / 0.9); border-right: var(--t-border-width) solid var(--t-border); }
+.pv-brand { display: flex; align-items: center; gap: 8px; padding: 4px 6px 12px; color: var(--t-primary); font-family: var(--t-font-heading); }
+.pv-brand strong { color: var(--t-on-surface); }
+.pv-link { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: var(--t-radius); color: var(--t-on-surface-variant); font-size: 13px; }
+.pv-link.on { background: rgb(var(--t-primary-rgb) / 0.16); color: var(--t-primary); }
+.pv-main { padding: 16px; gap: 12px; min-width: 0; }
+.pv-main .card { padding: 14px; }
+.pv-main .hero .clock { font-size: 34px; line-height: 40px; }
+.pv-dialog { position: static; max-width: 380px; margin: 0; box-shadow: 0 10px 30px rgb(0 0 0 / 0.35); }
+.pv-frame .btn, .pv-frame input, .pv-frame select, .pv-frame textarea { font-family: var(--t-font-body); }
+.pv-frame tr.pv-selected td { background: rgb(var(--t-primary-rgb) / 0.14); }
+.pv-item { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: var(--t-radius); }
+.pv-item.on { background: rgb(var(--t-primary-rgb) / 0.16); color: var(--t-primary); }
+.pv-item.hover { background: var(--t-surface-highest); }
+.pv-item > .icon { font-size: 18px; }
+.focus-demo { padding: 4px 10px; border-radius: var(--t-radius); border: var(--t-border-width) solid var(--t-primary); box-shadow: 0 0 0 2px rgb(var(--t-primary-rgb) / 0.35); }
+.pv-notice { max-width: 360px; }
+.pv-top { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: var(--t-radius-lg); background: var(--t-surface-low); border: var(--t-border-width) solid var(--t-border); }
+.pv-top > .icon { color: var(--t-primary); }
+.pv-player { display: flex; align-items: center; gap: 12px; }
+.pv-posters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.pv-poster { display: flex; flex-direction: column; gap: 6px; }
+.pv-poster-art { aspect-ratio: 2 / 3; border-radius: var(--t-radius-md); display: grid; place-items: center; color: var(--t-outline);
+  background: linear-gradient(160deg, var(--t-surface-high), var(--t-surface-low)); border: var(--t-border-width) solid var(--t-border); }
+.pv-none { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; min-height: 560px; text-align: center; padding: 40px; }
+.pv-none > .icon { font-size: 48px; color: var(--t-outline); }

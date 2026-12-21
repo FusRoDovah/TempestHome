@@ -52,7 +52,13 @@ export async function themes(view) {
       const r = await attempt(() => call('theme_import'));
       if (r) { const { imported, ...rest } = r; update(rest); if (imported) toast(`Imported “${imported.name}”.`); }
     } }, icon('file_open'), 'Import theme'),
-    h('button', { class: 'btn', onclick: () => attempt(() => call('open_folder', { which: 'themes' })) }, icon('folder'), 'Theme folder'));
+    h('button', { class: 'btn', onclick: () => attempt(() => call('open_folder', { which: 'themes' })) }, icon('folder'), 'Theme folder'),
+    h('button', { class: 'btn primary', onclick: () => openCreator({ preset: 'dark' }) }, icon('add'), 'Create theme'));
+
+  function openCreator(startWith) {
+    view.app.creatorStart = startWith;
+    location.hash = '#/creator';
+  }
 
   async function setGlobal(id) {
     const ok = await confirmDialog({
@@ -119,6 +125,8 @@ export async function themes(view) {
         h('div', { class: 'row' },
           h('button', { class: 'btn small', onclick: async () => update(await attempt(() => call('theme_favorite', { theme: sel.id, on: !sel.favorite }))) },
             icon('star', sel.favorite), sel.favorite ? 'Unfavorite' : 'Favorite'),
+          h('button', { class: 'btn small', onclick: () => openCreator({ theme: sel.id, copy: sel.builtIn }) },
+            icon(sel.builtIn ? 'content_copy' : 'edit'), sel.builtIn ? 'Customize a copy' : 'Edit'),
           h('button', { class: 'btn small', onclick: async () => { const f = await attempt(() => call('theme_export', { theme: sel.id })); if (f) toast(`Saved ${f}`); } },
             icon('ios_share'), 'Export'),
           !sel.builtIn && h('button', { class: 'btn ghost small', onclick: async () => {
@@ -131,7 +139,7 @@ export async function themes(view) {
         ? h('div', { class: 'theme-grid' }, shown.map((t) => themeCard(t, { selected: t.id === selected,
             onpick: () => { selected = t.id; drawLibrary(); },
             extra: t.id === state.global ? h('span', { class: 'chip fill' }, 'GLOBAL') : null })))
-        : h('p', { class: 'muted-box soft' }, filter === 'mine' ? 'No custom themes yet. Import a .tempest-theme file to add one.' : 'Nothing here yet.'));
+        : h('p', { class: 'muted-box soft' }, filter === 'mine' ? 'No custom themes yet. Create one with “Create theme”, or import a .tempest-theme file.' : 'Nothing here yet.'));
   }
 
   function draw() { drawModes(); drawApps(); drawLibrary(); }
