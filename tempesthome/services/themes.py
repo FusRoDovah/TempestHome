@@ -5,6 +5,7 @@ TempestHome is just one of the apps using the shared folder; it adds the overvie
 
 from __future__ import annotations
 
+from datetime import datetime, timezone
 from pathlib import Path
 
 import json
@@ -22,7 +23,18 @@ from tempesthome.core.presets import PRESETS
 APP_ID = "tempesthome"
 
 
-def _summary(theme, cfg: dict) -> dict:
+def _changed(theme) -> str | None:
+    """When a custom theme was last saved (built-in themes come with the apps)."""
+    if theme.data.get("builtIn"):
+        return None
+    try:
+        stamp = (theme.folder / "theme.json").stat().st_mtime
+    except OSError:
+        return None
+    return datetime.fromtimestamp(stamp, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _summary(theme, cfg: dict, imported: set[str] | None = None) -> dict:
     data = theme.data
     return {
         "id": data["id"], "name": data["name"], "mode": data["mode"], "version": data["version"],
@@ -32,6 +44,10 @@ def _summary(theme, cfg: dict) -> dict:
         "motifLabel": (data.get("motif") or {}).get("label", ""),
         "favorite": data["id"] in cfg.get("favorites", []),
         "recent": data["id"] in cfg.get("recent", []),
+        "imported": data["id"] in (imported or set()),
+        "changed": _changed(theme),
+        # how well each Tempest app can show this theme: full, partial or none
+        "support": {app["id"]: compatibility(data, app["capabilities"], theme.animations)["status"] for app in known_apps()},
     }
 
 
@@ -46,7 +62,7 @@ class Themes:
         return {"theme": r.theme.data, "motif": r.motif_svg, "source": r.source, "reason": r.reason,
                 "requested": r.requested}
 
-    def state(self, installed: dict[str, bool]) -> dict:
+    def state(self, installed: dict[str, bool], imported: list[str] | None = None) -> dict:
         cfg = self.store.read_config()
         themes = self.store.list_themes()
         by_id = {t.id: t for t in themes}
@@ -68,7 +84,7 @@ class Themes:
         return {
             "mode": cfg["mode"], "modes": list(MODES), "global": cfg["global"],
             "recent": [t for t in cfg.get("recent", []) if t in by_id],
-            "themes": [_summary(t, cfg) for t in themes],
+            "themes": [_summary(t, cfg, set(imported or [])) for t in themes],
             "apps": apps, "folder": str(self.store.root),
         }
 
@@ -96,6 +112,21 @@ class Themes:
         if app_id not in {a["id"] for a in known_apps()}:
             raise AppError("Unknown Tempest app")
         self._guard(self.store.set_app_theme, theme_id, app_id=app_id)
+
+    def apply(self, theme_id: str, target: str, app_id: str | None = None) -> None:
+        """Use a theme (spec section 25): for TempestHome only, for one app, or for every app, either with the
+        apps' own choices kept (global with overrides) or for all of them (global, own choices kept for later)."""
+        mode = self.store.read_config()["mode"]
+        if target in ("home", "app"):
+            app_id = APP_ID if target == "home" else app_id
+            if mode == "global":  # per-app choices are not used in Global mode
+                self.set_mode("global-with-overrides")
+            self.set_app(app_id or "", theme_id)
+        elif target in ("global", "global-overrides"):
+            self.set_global(theme_id)
+            self.set_mode("global" if target == "global" else "global-with-overrides")
+        else:
+            raise AppError("Unknown way to apply a theme")
 
     def favorite(self, theme_id: str, on: bool) -> None:
         def change(cfg):

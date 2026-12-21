@@ -699,7 +699,7 @@ class Api:
     # themes ----------------------------------------------------------------------------------------
     def themes(self) -> dict:
         installed = {a["id"]: a["installed"] for a in self._apps.status()}
-        return self._themes.state(installed)
+        return self._themes.state(installed, self._settings.get("imported_themes"))
 
     def theme_details(self, theme: str) -> dict:
         return self._themes.details(theme)
@@ -716,6 +716,10 @@ class Api:
         self._themes.set_app(app, theme)
         return self.themes()
 
+    def theme_apply(self, theme: str, target: str, app: str | None = None) -> dict:
+        self._themes.apply(theme, target, app)
+        return self.themes()
+
     def theme_favorite(self, theme: str, on: bool) -> dict:
         self._themes.favorite(theme, bool(on))
         return self.themes()
@@ -727,6 +731,8 @@ class Api:
         if not chosen:
             return {"imported": None, **self.themes()}
         imported = self._themes.import_file(chosen)
+        known = [t for t in self._settings.get("imported_themes") if t != imported["id"]]
+        self._settings.set("imported_themes", [imported["id"], *known][:500])
         return {"imported": imported, **self.themes()}
 
     def theme_export(self, theme: str) -> str | None:
@@ -766,4 +772,5 @@ class Api:
 
     def theme_delete(self, theme: str) -> dict:
         self._themes.delete(theme)
+        self._settings.set("imported_themes", [t for t in self._settings.get("imported_themes") if t != theme])
         return self.themes()

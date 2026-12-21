@@ -1,7 +1,8 @@
 // Theme Manager (spec sections 21, 22, 24, 25): modes, global theme, per-app themes, library, import/export.
 
 import { call } from '../api.js';
-import { attempt, confirmDialog, fill, h, icon, toast } from '../dom.js';
+import { attempt, confirmDialog, fill, formDialog, h, icon, toast } from '../dom.js';
+import { isoDay, shortDate } from '../format.js';
 
 const MODES = {
   'global-with-overrides': ['layers', 'Global with overrides', 'One theme everywhere; selected apps can use their own. Recommended.'],
@@ -30,8 +31,72 @@ export function themeCard(t, { selected = false, onpick, extra = null } = {}) {
     preview,
     h('div', { class: 'theme-info' },
       h('span', { class: 'name' }, h('span', {}, t.name), t.favorite && h('span', { class: 'fav' }, icon('star', true))),
-      h('span', { class: 'mono soft' }, `${t.mode.toUpperCase()} · ${fonts[t.typography.heading].family}${t.builtIn ? '' : ' · CUSTOM'}`),
+      h('span', { class: 'mono soft' }, `${t.mode.toUpperCase()} · ${fonts[t.typography.heading].family}${t.builtIn ? '' : t.imported ? ' · IMPORTED' : ' · CUSTOM'}`),
       extra));
+}
+
+const TARGETS = [
+  ['home', 'TempestHome only', 'Other apps keep their theme.'],
+  ['app', 'One app', null],
+  ['global-overrides', 'Every app, except apps with their own theme', 'Becomes the global theme. Apps you gave their own theme keep it.'],
+  ['global', 'Every app', 'Becomes the global theme for all apps. Their own choices are kept and come back in another mode.'],
+];
+
+/**
+ * Asks where to use a theme (spec section 25) and shows what changes before anything is changed.
+ * Returns the new Theme Manager state, or null when cancelled.
+ */
+export async function applyDialog(themeId) {
+  const state = await call('themes');
+  const theme = state.themes.find((t) => t.id === themeId);
+  if (!theme) return null;
+  const apps = state.apps;
+  const name = (id) => state.themes.find((t) => t.id === id)?.name ?? id;
+  const usable = apps.filter((a) => a.id !== 'tempesthome' && theme.support[a.id] !== 'none');
+  const appPick = h('select', { 'aria-label': 'App' }, usable.map((a) => h('option', { value: a.id }, a.name)));
+  let target = 'home';
+  const preview = h('div', { class: 'stack apply-preview', 'aria-live': 'polite' });
+
+  function after() {
+    const mode = target === 'global' ? 'global' : target === 'global-overrides' ? 'global-with-overrides'
+      : state.mode === 'global' ? 'global-with-overrides' : state.mode;
+    const changed = apps.filter((a) => {
+      if (target === 'home') return a.id === 'tempesthome';
+      if (target === 'app') return a.id === appPick.value;
+      return target === 'global' || !(a.override && a.ownTheme);
+    });
+    return { mode, changed };
+  }
+
+  function drawPreview() {
+    const { mode, changed } = after();
+    const rows = changed.map((a) => {
+      const support = theme.support[a.id];
+      const same = a.theme === themeId;
+      return h('div', { class: 'spread apply-row' },
+        h('strong', {}, a.name),
+        support === 'none' ? h('span', { class: 'faint' }, 'Keeps its own look: no theme support yet')
+          : h('span', { class: same ? 'faint' : '' }, same ? 'Uses it already'
+            : `${a.themeName} → ${theme.name}${support === 'partial' ? ' (partly)' : ''}`));
+    });
+    fill(preview, h('h3', {}, 'What changes'), rows,
+      mode !== state.mode && h('p', { class: 'mono soft' }, `Theme mode: ${MODES[state.mode][1]} → ${MODES[mode][1]}`),
+      target.startsWith('global') && state.global !== themeId && h('p', { class: 'mono soft' }, `Global theme: ${name(state.global)} → ${theme.name}`));
+  }
+
+  const choices = TARGETS.map(([key, label, hint]) => h('label', { class: 'apply-choice' },
+    h('input', { type: 'radio', name: 'apply-target', value: key, checked: key === target ? true : null,
+      disabled: key === 'app' && !usable.length ? true : null,
+      onchange: () => { target = key; drawPreview(); } }),
+    h('span', { class: 'stack', style: { gap: '2px' } }, h('strong', {}, label),
+      key === 'app' ? (usable.length ? appPick : h('span', { class: 'soft' }, 'No other app can show this theme.')) : h('span', { class: 'soft' }, hint))));
+  appPick.addEventListener('change', () => { target = 'app'; choices[1].querySelector('input').checked = true; drawPreview(); });
+  drawPreview();
+  return formDialog({
+    title: `Use “${theme.name}”`, confirm: 'Apply', wide: true,
+    body: [h('div', { class: 'stack', role: 'radiogroup', 'aria-label': 'Where to use it' }, choices), preview],
+    submit: () => call('theme_apply', { theme: themeId, target, app: target === 'app' ? appPick.value : null }),
+  });
 }
 
 export async function themes(view) {
@@ -60,16 +125,13 @@ export async function themes(view) {
     location.hash = '#/creator';
   }
 
-  async function setGlobal(id) {
-    const ok = await confirmDialog({
-      title: `Use “${name(id)}” everywhere?`,
-      body: h('p', { class: 'soft' }, state.mode === 'individual'
-        ? 'In Individual mode, apps keep their own themes. The global theme is used when you switch back to a global mode.'
-        : `Every Tempest app that follows the global theme switches to “${name(id)}”. Apps with their own theme keep it.`),
-      confirm: 'Apply globally',
-    });
-    if (ok) update(await attempt(() => call('theme_global', { theme: id })));
+  async function use(id) {
+    const next = await applyDialog(id);
+    if (next) { update(next); toast(`“${name(id)}” is in use.`); }
   }
+
+  const settings = view.app.boot.settings;
+  const changedOn = (stamp) => shortDate(isoDay(new Date(stamp)), settings, false);
 
   function drawModes() {
     fill(modeBox,
@@ -109,7 +171,8 @@ export async function themes(view) {
 
   function drawLibrary() {
     const lists = {
-      all: ['All', () => true], builtin: ['Built-in', (t) => t.builtIn], mine: ['My themes', (t) => !t.builtIn],
+      all: ['All', () => true], builtin: ['Built-in', (t) => t.builtIn], mine: ['My themes', (t) => !t.builtIn && !t.imported],
+      imported: ['Imported', (t) => t.imported],
       recent: ['Recently used', (t) => state.recent.includes(t.id)], favorites: ['Favorites', (t) => t.favorite],
     };
     let shown = state.themes.filter(lists[filter][1]);
@@ -121,7 +184,12 @@ export async function themes(view) {
           h('button', { type: 'button', 'aria-pressed': String(filter === key), onclick: () => { filter = key; drawLibrary(); } }, label)))),
       sel && h('div', { class: 'spread', style: { marginBottom: '14px' } },
         h('div', {}, h('strong', {}, sel.name), ' ',
-          h('span', { class: 'mono soft' }, `${sel.builtIn ? 'Built-in' : 'Custom'} · v${sel.version}${sel.id === state.global ? ' · global theme' : ''}`)),
+          h('span', { class: 'mono soft' }, `${sel.builtIn ? 'Built-in' : sel.imported ? 'Imported' : 'Custom'} · v${sel.version}`
+            + `${sel.changed ? ` · changed ${changedOn(sel.changed)}` : ''}${sel.id === state.global ? ' · global theme' : ''}`),
+          h('div', { class: 'row support-row', style: { marginTop: '6px' } }, state.apps.map((a) => {
+            const [cls, sym, label] = COMPAT[sel.support[a.id] ?? 'none'];
+            return h('span', { class: `chip soft ${cls}`, title: `${a.name}: ${label}` }, icon(sym), a.name.replace('Tempest', ''));
+          }))),
         h('div', { class: 'row' },
           h('button', { class: 'btn small', onclick: async () => update(await attempt(() => call('theme_favorite', { theme: sel.id, on: !sel.favorite }))) },
             icon('star', sel.favorite), sel.favorite ? 'Unfavorite' : 'Favorite'),
@@ -134,12 +202,13 @@ export async function themes(view) {
               update(await attempt(() => call('theme_delete', { theme: sel.id })));
             }
           } }, icon('delete'), 'Delete'),
-          h('button', { class: 'btn primary small', disabled: sel.id === state.global, onclick: () => setGlobal(sel.id) }, icon('public'), 'Use everywhere'))),
+          h('button', { class: 'btn primary small', onclick: () => use(sel.id) }, icon('check'), 'Use…'))),
       shown.length
         ? h('div', { class: 'theme-grid' }, shown.map((t) => themeCard(t, { selected: t.id === selected,
             onpick: () => { selected = t.id; drawLibrary(); },
             extra: t.id === state.global ? h('span', { class: 'chip fill' }, 'GLOBAL') : null })))
-        : h('p', { class: 'muted-box soft' }, filter === 'mine' ? 'No custom themes yet. Create one with “Create theme”, or import a .tempest-theme file.' : 'Nothing here yet.'));
+        : h('p', { class: 'muted-box soft' }, filter === 'mine' ? 'No themes of your own yet. Create one with “Create theme”.'
+          : filter === 'imported' ? 'No imported themes yet. Import a .tempest-theme file with “Import theme”.' : 'Nothing here yet.'));
   }
 
   function draw() { drawModes(); drawApps(); drawLibrary(); }

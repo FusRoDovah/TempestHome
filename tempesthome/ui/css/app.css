@@ -482,3 +482,15 @@ textarea.code { font-family: var(--t-font-mono); font-size: 12px; line-height: 1
   background: linear-gradient(160deg, var(--t-surface-high), var(--t-surface-low)); border: var(--t-border-width) solid var(--t-border); }
 .pv-none { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; min-height: 560px; text-align: center; padding: 40px; }
 .pv-none > .icon { font-size: 48px; color: var(--t-outline); }
+
+/* ---- Using a theme ---- */
+.apply-choice { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border-radius: var(--t-radius-md); cursor: pointer;
+  background: var(--t-surface-low); border: var(--t-border-width) solid var(--t-border); }
+.apply-choice:has(input:checked) { border-color: var(--t-primary); background: rgb(var(--t-primary-rgb) / 0.08); }
+.apply-choice input[type="radio"] { margin-top: 3px; accent-color: var(--t-primary); }
+.apply-choice select { margin-top: 4px; max-width: 260px; }
+.apply-preview { margin-top: 6px; gap: 6px; }
+.apply-row { padding: 6px 10px; border-radius: var(--t-radius); background: var(--t-surface-low); }
+.support-row { flex-wrap: wrap; gap: 6px; }
+.support-row .chip { font-size: 11px; }
+.support-row .chip .icon { font-size: 14px; }

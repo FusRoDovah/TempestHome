@@ -30,6 +30,7 @@ DEFAULTS: dict[str, Any] = {
     "share_tempestedit": True,
     "share_tempestwatch": True,
     "calendar_releases": True,            # releases shared by TempestWatch in the calendar
+    "imported_themes": [],                # ids of themes imported here, for the "Imported" list
 }
 CHOICES: dict[str, tuple[Any, ...]] = {
     "date_format": ("weekday-day-month", "weekday-month-day", "iso"),
@@ -68,6 +69,8 @@ class Settings:
         if key not in DEFAULTS:
             raise AppError(f"Unknown setting: {key}")
         if type(value) is not type(DEFAULTS[key]):
+            raise AppError(f"Wrong value for {key}")
+        if isinstance(value, list) and (len(value) > 500 or not all(isinstance(v, str) and 0 < len(v) <= 64 for v in value)):
             raise AppError(f"Wrong value for {key}")
         if key in CHOICES and value not in CHOICES[key]:
             raise AppError(f"Wrong value for {key}")

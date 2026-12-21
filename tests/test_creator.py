@@ -79,3 +79,56 @@ class CreatorTest(LibraryBase):
                 with self.assertRaises(AppError):
                     api.palette_save(bad)
         self.assertEqual(api.palette_delete(listed[0]["id"]), [])
+
+
+class ApplyTest(LibraryBase):
+    def by_app(self, state):
+        return {a["id"]: a for a in state["apps"]}
+
+    def test_apply_targets_and_modes(self):
+        api, _, _ = self.make()
+        mine = api.theme_save(theme_of(PRESETS[2], "Night"))["saved"]["id"]
+        api.theme_app("tempestwatch", "hotline-miami")  # an own theme for Watch
+        state = api.theme_apply(mine, "home")
+        self.assertEqual(self.by_app(state)["tempesthome"]["theme"], mine)
+        self.assertEqual(self.by_app(state)["tempestdl"]["theme"], "default")
+
+        api.theme_mode("global")
+        state = api.theme_apply(mine, "app", "tempestdl")
+        self.assertEqual(state["mode"], "global-with-overrides")  # app choices are not used in Global mode
+        self.assertEqual(self.by_app(state)["tempestdl"]["theme"], mine)
+
+        state = api.theme_apply("jura-tempest", "global-overrides")
+        self.assertEqual((state["mode"], state["global"]), ("global-with-overrides", "jura-tempest"))
+        self.assertEqual(self.by_app(state)["tempestwatch"]["theme"], "hotline-miami")
+        self.assertEqual(self.by_app(state)["tempestplayer"]["theme"], "jura-tempest")
+
+        state = api.theme_apply("jura-tempest", "global")
+        self.assertEqual(state["mode"], "global")
+        self.assertEqual(self.by_app(state)["tempestwatch"]["theme"], "jura-tempest")
+        api.theme_mode("global-with-overrides")  # the own choice was kept
+        self.assertEqual(self.by_app(api.themes())["tempestwatch"]["theme"], "hotline-miami")
+
+        for bad in (("default", "everywhere"), ("nope", "home")):
+            with self.assertRaises(AppError):
+                api.theme_apply(*bad)
+
+    def test_library_knows_imported_themes_dates_and_support(self):
+        exported = None
+        api, _, _ = self.make()
+        mine = api.theme_save(theme_of(PRESETS[3], "Ocean Mine"))["saved"]["id"]
+        exported = api.theme_export(mine)
+        api2, _, _ = self.make(picks=[exported])
+        state = api2.theme_import()
+        new_id = state["imported"]["id"]
+        themes = {t["id"]: t for t in state["themes"]}
+        self.assertTrue(themes[new_id]["imported"])
+        self.assertFalse(themes[mine]["imported"])
+        self.assertIsNone(themes["default"]["changed"])
+        self.assertRegex(themes[mine]["changed"], r"^\d{4}-\d\d-\d\dT")
+        self.assertEqual(themes["default"]["support"]["tempesthome"], "full")
+        self.assertEqual(themes["default"]["support"]["tempestread"], "none")
+        state = api2.theme_delete(new_id)
+        self.assertNotIn(new_id, api2._settings.get("imported_themes"))
+        with self.assertRaises(AppError):
+            api2.set_setting("imported_themes", [1, 2])

@@ -7,6 +7,7 @@
 import { call } from '../api.js';
 import { attempt, confirmDialog, field, fill, formDialog, h, icon, inputOf, select, switchButton, textArea, toast } from '../dom.js';
 import { progressBar } from '../library.js';
+import { applyDialog } from './themes.js';
 
 const GROUPS = [
   ['Backgrounds', ['background', 'surfaceLowest', 'surfaceLow']],
@@ -192,7 +193,7 @@ export async function creator(view) {
     saved = snap(); origin = origin ?? saved;
     history = await call('theme_history', { theme: result.saved.id }).catch(() => []);
     drawAll();
-    toast(`Saved “${result.saved.name}” (v${result.saved.version}). Choose it in the Theme Manager to use it.`, false, '#/themes');
+    toast(`Saved “${result.saved.name}” (v${result.saved.version}). Nothing changed yet; “Use…” applies it.`);
   }
 
   function drawTools() {
@@ -203,6 +204,8 @@ export async function creator(view) {
       h('button', { class: 'btn ghost icon-only', title: 'Redo (Ctrl+Y)', 'aria-label': 'Redo', disabled: future.length ? null : true, onclick: redo }, icon('redo')),
       failing > 0 && h('button', { class: 'chip warm', type: 'button', onclick: () => { ui.tab = 'checks'; drawTabs(); drawPanel(); } }, icon('warning'), `${failing} hard to read`),
       isCustom() && h('button', { class: 'btn', onclick: () => save(true) }, icon('content_copy'), 'Save a copy'),
+      isCustom() && h('button', { class: 'btn', disabled: dirty ? true : null, title: dirty ? 'Save your changes first' : 'Use this theme for TempestHome, one app or every app',
+        onclick: async () => { if (await applyDialog(work.theme.id)) toast(`“${work.theme.name}” is in use.`); } }, icon('check'), 'Use…'),
       h('button', { class: 'btn primary', disabled: report.problem || (!dirty && isCustom()) ? true : null, title: report.problem ?? '', onclick: () => save(false) },
         icon('save'), isCustom() ? (dirty ? 'Save' : 'Saved') : 'Save as new theme'));
   }
