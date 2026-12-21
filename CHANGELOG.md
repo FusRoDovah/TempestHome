@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.0
+
+**New**
+
+- Use a theme straight from the Theme Creator or the Theme Manager: choose whether it applies to TempestHome, to one app or to every Tempest app, and see beforehand what changes
+- Start a theme from a Google Stitch design: choose the design's `code.html` or its ZIP file. Colours, fonts and corner rounding are taken over, and the fonts are matched to the ones built into the Tempest apps, so nothing is loaded from the internet
+- Theme library: filter imported themes, see when a custom theme was last changed and which apps support a theme fully or partly
+
 ## 1.0.0
 
 The first release. TempestHome is the optional hub of the Tempest apps; every Tempest app works without it.
