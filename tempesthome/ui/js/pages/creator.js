@@ -97,6 +97,14 @@ export async function creator(view) {
 
   // the working state: what undo/redo and reset handle
   let work = null;            // { theme, motif: key or null }
+  let stitchCount = 0;
+  /** The background art of a Stitch design as { key, motif } (its SVG goes to motifs), or null. */
+  function stitchArt(variant) {
+    if (!variant.motif?.svg) return null;
+    const key = `stitch:${Date.now()}-${++stitchCount}`;
+    motifs.set(key, variant.motif.svg);
+    return { key, motif: { file: 'motif.svg', label: variant.motif.label, opacity: variant.motif.opacity } };
+  }
   let origin = null;          // where editing started (reset to start)
   let saved = null;           // the last saved state, when the theme exists as a custom theme
   let past = []; let future = [];
@@ -126,8 +134,9 @@ export async function creator(view) {
     for (const [k, v] of draft.motifs) motifs.set(k, v);
   } else if (start.stitch) {
     const { name, variant } = start.stitch;
+    const art = stitchArt(variant);
     await load({ schemaVersion: 1, id: 'stitch', name, version: '1.0.0', author: '', mode: variant.mode,
-      colors: variant.colors, shape: variant.shape, typography: variant.typography }, null, { asCopy: false });
+      colors: variant.colors, shape: variant.shape, typography: variant.typography, ...(art ? { motif: art.motif } : {}) }, art?.key ?? null, { asCopy: false });
     saved = null;
     origin = snap();
   } else if (start.preset) {
@@ -307,7 +316,10 @@ export async function creator(view) {
     const { variant } = picked;
     const theme = { ...work.theme, mode: variant.mode, colors: clone(variant.colors), shape: clone(variant.shape), typography: clone(variant.typography) };
     if (!isCustom()) theme.name = picked.name;
-    replaceAll(JSON.stringify({ ...work, theme }));
+    // The design's own background art replaces the current one; a design without art keeps it.
+    const art = stitchArt(variant);
+    if (art) theme.motif = art.motif;
+    replaceAll(JSON.stringify({ ...work, theme, motif: art ? art.key : work.motif }));
     stitchNotes(variant.notes);
   }
 
@@ -388,7 +400,7 @@ export async function creator(view) {
       const t = work.theme;
       const withArt = info.themes.filter((x) => x.motif);
       const current = work.motif?.startsWith('theme:') ? work.motif.slice(6) : work.motif ? '__saved' : '';
-      const choice = select([['', 'No background art'], ...(work.motif && !work.motif.startsWith('theme:') ? [['__saved', 'From the loaded version']] : []),
+      const choice = select([['', 'No background art'], ...(work.motif && !work.motif.startsWith('theme:') ? [['__saved', work.motif.startsWith('stitch:') ? 'From the Stitch design' : 'From the loaded version']] : []),
         ...withArt.map((x) => [x.id, `${x.motif} (${x.name})`])], current, {
         'aria-label': 'Background art', onchange: async (e) => {
           const id = e.target.value;

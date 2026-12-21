@@ -102,3 +102,52 @@ class StitchTest(LibraryBase):
         only = api.theme_from_stitch()["variants"]
         self.assertEqual([v["mode"] for v in only], ["light"])
         self.assertEqual((only[0]["colors"]["primary"], only[0]["colors"]["background"]), ("#FF0080", "#FFFFFF"))
+
+    def test_background_art_with_its_animations(self):
+        art = PAGE.replace("</script></head>", """</script>
+<style>
+  #app-shell { --t-primary: #4ADE80; --t-surface: rgba(10, 22, 15, 0.5); }
+  @keyframes myDrift { to { transform: translateX(9px); } }
+  .my-drift { animation: myDrift 3s infinite; }
+</style></head>""").replace('<body>', """<body>
+<svg viewBox="0 0 24 24" class="w-6 h-6"><path d="M0 0h24v24H0z" class="tm-spin"/></svg>
+<div aria-hidden="true" class="fixed inset-0">
+  <!-- the art -->
+  <svg id="bg-motif-svg" viewBox="0 0 640 450" class="absolute inset-0 w-full h-full opacity-40" fill="none" onload="alert(1)">
+    <defs><radialGradient id="glow"><stop offset="0" stop-color="var(--t-primary)"></stop></radialGradient></defs>
+    <script>alert(1)</script>
+    <image href="https://example.com/x.png" width="10" height="10"></image>
+    <g class="tm-spin w-4"><circle cx="10" cy="10" r="5" style="fill: var(--t-surface); stroke: url(https://example.com/#x)"></circle></g>
+    <rect class="animate-pulse" x="1" y="1" width="5" height="5" fill="url(#glow)" filter="url(#blur)"/>
+    <path class="my-drift opacity-50" d="M0 0 L5 5" stroke="#FDE047"></path>
+    <text x="3" y="3">Slime &amp; co</text>
+  </svg>
+</div>""")
+        api, _, _ = self.make(picks=[str(self.page(art, "art.html")), str(self.page(name="plain.html"))])
+        variant = api.theme_from_stitch()["variants"][0]
+        motif = variant["motif"]
+        svg = motif["svg"]
+        self.assertEqual(motif["opacity"], 0.4)                       # the layer's opacity-40
+        self.assertIn('viewBox="0 0 1280 900"', svg)
+        self.assertIn('transform="matrix(2 0 0 2 0 0)"', svg)         # 640 x 450 scaled to Tempest's size
+        self.assertIn('class="tm-spin"', svg)                         # library animations kept, the icon is not the art
+        self.assertIn('class="tm-sun"', svg)                          # Tailwind's animate-pulse
+        self.assertIn('fill-opacity="0.5" fill="#0A160F"', svg)       # style and var(--t-...) resolved
+        self.assertIn('stop-color="#4ADE80"', svg)
+        self.assertIn('fill="url(#glow)"', svg)
+        self.assertIn('opacity="0.5"', svg)
+        self.assertIn("Slime &amp; co", svg)
+        for bad in ("script", "alert", "image", "example.com", "filter", "onload", "my-drift", "w-4"):
+            self.assertNotIn(bad, svg)
+        notes = " ".join(variant["notes"])
+        for part in ("Background art taken", "animate-pulse", "stand still: my-drift", "Left out", "image", "script"):
+            self.assertIn(part, notes)
+
+        # A page without background art has no motif; Theme Creator saves the art with the theme.
+        self.assertNotIn("motif", api.theme_from_stitch()["variants"][0])
+        theme = {"schemaVersion": 1, "id": "art", "name": "With art", "version": "1.0.0",
+                 **{k: variant[k] for k in ("mode", "colors", "shape", "typography")},
+                 "motif": {"file": "motif.svg", "label": motif["label"], "opacity": motif["opacity"]}}
+        saved = api.theme_save(theme, motif_svg=svg)
+        details = api.theme_details(saved["saved"]["id"] if "saved" in saved else saved["id"])
+        self.assertEqual(details["motif"], svg)

@@ -10,7 +10,8 @@ Designs made for Tempest also set Tempest's own colors as CSS variables (--t-pri
 --t-surface: rgba(...)), often on top of a generic palette they share with other designs. The page
 draws with those, so they come first: they are applied to the look the page shows (its <html> has
 class="dark" or not), and that look alone is kept. Translucent colors stay translucent (#RRGGBBAA),
-as the theme format allows; apps that cannot show transparency use them opaque.
+as the theme format allows; apps that cannot show transparency use them opaque. Their animated
+background art becomes the theme's background art (stitch_art).
 
 The file is only read as text: nothing in it is run, loaded or fetched, and nothing is sent anywhere.
 What Stitch does not have (success and warning colors, fonts Tempest does not bundle) comes from the
@@ -27,6 +28,7 @@ from pathlib import Path
 
 from tempesthome.core.errors import AppError
 from tempesthome.core.presets import PRESETS
+from tempesthome.services import stitch_art
 
 LARGEST_FILE = 2 * 1024 * 1024         # one code.html
 LARGEST_ZIP = 50 * 1024 * 1024         # a whole export with its pictures
@@ -181,7 +183,9 @@ def _nice(name: str) -> str:
 
 
 def read(file: str | Path, fonts: list[dict]) -> dict:
-    """{"name", "variants": [{"mode", "colors", "shape", "typography", "notes": [...]}]}."""
+    """{"name", "variants": [{"mode", "colors", "shape", "typography", "notes": [...], "motif"?}]}.
+
+    "motif" is {"svg", "opacity", "label"}: the design's background art, see stitch_art."""
     for page_name, text in _texts(Path(file)):
         colors = dict((k.lower(), _hex(v)) for k, v in _PAIR.findall(_block(text, "colors")))
         colors = {k: v for k, v in colors.items() if v}
@@ -203,6 +207,12 @@ def read(file: str | Path, fonts: list[dict]) -> dict:
             variants = [_with_own(variants, own, _page_mode(text), text, fonts)]
         if variants:
             variants.sort(key=lambda v: v["mode"] != "dark")
+            art = stitch_art.background(text, own, name)
+            for variant in variants:
+                if art:
+                    variant["notes"] = variant["notes"] + art["notes"]
+                if art and art.get("svg"):
+                    variant["motif"] = {k: art[k] for k in ("svg", "opacity", "label")}
             return {"name": name, "variants": variants}
     raise AppError("No Stitch colors were found in this file. Choose the code.html of a Stitch screen, or the ZIP file Stitch exports.")
 

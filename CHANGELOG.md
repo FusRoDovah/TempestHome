@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+**New**
+
+- From Stitch brings the design's animated background art along as the theme's background art, with its animations (spinning rings, floating sparks, swaying plants, bouncing slimes, ...) and the design's opacity. The art is rebuilt with only the drawing elements, attributes and animations a Tempest theme allows: scripts, pictures, links and filters stay out. Inline styles and the page's Tempest colors are resolved, Tailwind's spin/pulse/bounce become the nearest Tempest animation, and other sizes are scaled to fit. Animations a page defines itself cannot be part of a theme; those parts stand still, and the notes say which. The Background tab shows it as "From the Stitch design"
+
 ## 1.2.1
 
 **Fixed**
