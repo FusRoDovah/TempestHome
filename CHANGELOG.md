@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+**Fixed**
+
+- From Stitch: designs that set Tempest's own colors as CSS variables (`--t-primary`, `--t-surface`, ...) on top of a palette they share with other designs were read as that shared palette, so every such design came out the same. Now the colors the page draws with are taken, translucent ones stay translucent, missing surface shades follow the design's own surface, and only the look the page shows (dark or light) is kept. A page with only these variables and no Tailwind palette works as well
+
 ## 1.2.0
 
 **New**

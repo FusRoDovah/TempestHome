@@ -67,3 +67,38 @@ class StitchTest(LibraryBase):
             with self.assertRaises(AppError):
                 api.theme_from_stitch()
         self.assertIsNone(api.theme_from_stitch())  # cancelled
+
+    def test_tempest_colors_set_by_the_page(self):
+        # A shared palette, and the design's own Tempest colors on top, some of them translucent.
+        own = PAGE.replace("<html>", '<html lang="en" class="dark">').replace("</script></head>", """</script>
+<style>
+  #app-shell {
+    --t-primary: #4ADE80; --t-on-primary: #052010; --t-secondary: #A3E635;
+    --t-border: rgba(74, 222, 128, 0.42);
+    --t-surface: rgba(10, 22, 15, 0.88);
+    --t-unknown: #123456; --t-accent: var(--x);
+  }
+  .t-card { background-color: var(--t-surface); }
+</style></head>""")
+        api, _, _ = self.make(picks=[str(self.page(own)), str(self.page(
+            '<html><style>:root { --t-primary: rgb(255 0 128); --t-surface: #F4F4F4; --t-background: #FFFFFF; }</style></html>', "only.html"))])
+        found = api.theme_from_stitch()
+        self.assertEqual([v["mode"] for v in found["variants"]], ["dark"])   # the light palette is not this design
+        colors = found["variants"][0]["colors"]
+        self.assertEqual((colors["primary"], colors["onPrimary"], colors["secondary"]), ("#4ADE80", "#052010", "#A3E635"))
+        self.assertEqual(colors["accent"], "#FFEAC0")                         # var(...) is no color: the palette stays
+        self.assertEqual(colors["surface"], "#0A160FE0")                      # translucent as in the design (88 %)
+        self.assertEqual(colors["border"], "#4ADE806B")
+        self.assertTrue(colors["surfaceHigh"].endswith("E0") and colors["surfaceHigh"] != "#242B2D")  # follows the design's surface
+        notes = " ".join(found["variants"][0]["notes"])
+        self.assertIn("sets itself", notes)
+        self.assertIn("Translucent", notes)
+        self.assertIn("left out", notes)
+        theme = {"schemaVersion": 1, "id": "own", "name": "Own", "version": "1.0.0",
+                 **{k: found["variants"][0][k] for k in ("mode", "colors", "shape", "typography")}}
+        validate_theme(theme)
+
+        # Only Tempest variables, no Tailwind palette: a light theme from the preset with them on top.
+        only = api.theme_from_stitch()["variants"]
+        self.assertEqual([v["mode"] for v in only], ["light"])
+        self.assertEqual((only[0]["colors"]["primary"], only[0]["colors"]["background"]), ("#FF0080", "#FFFFFF"))
