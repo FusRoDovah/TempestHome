@@ -7,7 +7,7 @@
 import { call } from '../api.js';
 import { attempt, confirmDialog, field, fill, formDialog, h, icon, inputOf, select, switchButton, textArea, toast } from '../dom.js';
 import { progressBar } from '../library.js';
-import { applyDialog } from './themes.js';
+import { applyDialog, pickStitch, stitchNotes } from './themes.js';
 
 const GROUPS = [
   ['Backgrounds', ['background', 'surfaceLowest', 'surfaceLow']],
@@ -124,6 +124,12 @@ export async function creator(view) {
   if (draft) {
     work = draft.work; origin = draft.origin; saved = draft.saved; past = draft.past; future = draft.future; history = draft.history ?? [];
     for (const [k, v] of draft.motifs) motifs.set(k, v);
+  } else if (start.stitch) {
+    const { name, variant } = start.stitch;
+    await load({ schemaVersion: 1, id: 'stitch', name, version: '1.0.0', author: '', mode: variant.mode,
+      colors: variant.colors, shape: variant.shape, typography: variant.typography }, null, { asCopy: false });
+    saved = null;
+    origin = snap();
   } else if (start.preset) {
     const p = info.presets.find((x) => x.id === start.preset);
     await load({ schemaVersion: 1, id: p.id, name: `My ${p.name}`, version: '1.0.0', author: '', mode: p.mode, colors: p.colors, shape: p.shape, typography: p.typography }, null, { asCopy: false });
@@ -295,6 +301,16 @@ export async function creator(view) {
     replaceAll(JSON.stringify(state), 'Colors, shape and fonts loaded. Name and details are kept. Undo brings back the previous look.');
   }
 
+  async function fromStitch() {
+    const picked = await pickStitch();
+    if (!picked) return;
+    const { variant } = picked;
+    const theme = { ...work.theme, mode: variant.mode, colors: clone(variant.colors), shape: clone(variant.shape), typography: clone(variant.typography) };
+    if (!isCustom()) theme.name = picked.name;
+    replaceAll(JSON.stringify({ ...work, theme }));
+    stitchNotes(variant.notes);
+  }
+
   const PANELS = {
     theme() {
       const t = work.theme;
@@ -313,7 +329,9 @@ export async function creator(view) {
         'Tells apps whether the theme is light or dark. Colors stay as they are.')),
         text('Description', 'description', 200),
         h('h3', {}, 'Start from'),
-        h('div', { class: 'row' }, source, h('button', { class: 'btn small', onclick: () => { if (source.value) startFrom(source.value); } }, icon('download'), 'Load look')),
+        h('div', { class: 'row' }, source, h('button', { class: 'btn small', onclick: () => { if (source.value) startFrom(source.value); } }, icon('download'), 'Load look'),
+          h('button', { class: 'btn small', title: 'Colors, fonts and corners from a design exported from Google Stitch (code.html or ZIP). Only the file is read.',
+            onclick: fromStitch }, icon('design_services'), 'From Stitch')),
         h('div', { class: 'row' }, info.presets.map((p) => h('button', { class: 'preset', type: 'button', title: `Load the ${p.name} preset`, onclick: () => startFrom(`preset:${p.id}`) },
           h('span', { class: 'preset-dots' }, ['background', 'surface', 'primary', 'secondary', 'accent'].map((k) => h('span', { style: { background: p.colors[k] } }))), p.name))),
         h('h3', {}, 'Palettes'),
@@ -548,12 +566,13 @@ export async function creator(view) {
   document.addEventListener('keydown', keys);
   drawAll();
   if (draft) toast('Your unsaved changes are back.');
+  else if (start.stitch) stitchNotes(start.stitch.variant.notes);
 
   return () => {
     document.removeEventListener('keydown', keys);
     clearTimeout(checkTimer);
     // unsaved work is kept for this session, so leaving the page never loses it
-    const changed = saved ? saved !== snap() : origin !== snap();
+    const changed = saved ? saved !== snap() : origin !== snap() || work.theme.id === 'stitch';  // an imported design is unsaved work
     view.app.creatorDraft = changed ? { work, origin, saved, past, future, history, motifs: [...motifs] } : null;
   };
 }

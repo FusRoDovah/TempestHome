@@ -54,6 +54,7 @@ def main() -> None:
 
     kinds = {
         "theme": ("Tempest themes (*.tempest-theme;*.json)",),
+        "stitch": ("Stitch designs (*.html;*.htm;*.zip)",),
         "image": ("Pictures (*.png;*.jpg;*.jpeg;*.gif;*.webp)",),
         "program": ("Programs (*.exe;*.lnk)",),
         "csv": ("CSV files (*.csv;*.txt)",),

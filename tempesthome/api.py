@@ -19,7 +19,7 @@ from tempesthome import APP_NAME, __version__
 from tempesthome.core.catalog import BY_ID as APPS_BY_ID
 from tempesthome.core.errors import AppError
 from tempesthome.core.paths import programs_dir
-from tempesthome.services import activity
+from tempesthome.services import activity, stitch
 from tempesthome.services.apps import Apps
 from tempesthome.services.data import Data
 from tempesthome.services.finance import Finance
@@ -747,6 +747,15 @@ class Api:
     # Theme Creator ----------------------------------------------------------------------------------
     def theme_creator(self) -> dict[str, Any]:
         return {**self._themes.creator(), "palettes": self._palettes.list()}
+
+    def theme_from_stitch(self) -> dict[str, Any] | None:
+        """A theme to start from, read from a design exported from Google Stitch. Saves nothing."""
+        if self._choose_file is None:
+            raise AppError("Choosing files is not possible here")
+        chosen = self._choose_file("stitch")
+        if not chosen:
+            return None
+        return stitch.read(chosen, self._themes.creator()["fonts"])
 
     def theme_check(self, theme: dict) -> dict[str, Any]:
         return self._themes.check(theme)

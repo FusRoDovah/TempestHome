@@ -99,6 +99,29 @@ export async function applyDialog(themeId) {
   });
 }
 
+/**
+ * Reads a design exported from Google Stitch (only the file is read; nothing is sent anywhere) and, when it has
+ * a dark and a light version, asks which one. Returns {name, variant} or null.
+ */
+export async function pickStitch() {
+  const found = await attempt(() => call('theme_from_stitch'));
+  if (!found) return null;
+  if (found.variants.length === 1) return { name: found.name, variant: found.variants[0] };
+  const choice = h('select', { 'aria-label': 'Version' }, found.variants.map((v) => h('option', { value: v.mode }, v.mode === 'dark' ? 'Dark' : 'Light')));
+  const mode = await formDialog({ title: 'Which version?', confirm: 'Use it',
+    body: [h('p', { class: 'soft' }, `“${found.name}” has a dark and a light version. A Tempest theme is one of them; you can import the other one as a second theme.`), choice],
+    submit: () => choice.value });
+  return mode ? { name: found.name, variant: found.variants.find((v) => v.mode === mode) } : null;
+}
+
+/** What was filled in or changed while reading the Stitch design. */
+export function stitchNotes(notes) {
+  if (!notes.length) { toast('Stitch design loaded. Nothing is saved yet.'); return; }
+  confirmDialog({ title: 'Stitch design loaded', confirm: 'OK', cancel: null,
+    body: [h('ul', { class: 'stack soft', style: { gap: '6px', paddingLeft: '18px' } }, notes.map((n) => h('li', {}, n))),
+      h('p', { class: 'mono faint' }, 'Nothing is saved yet. Check the colors and the “Checks” tab, then save.')] });
+}
+
 export async function themes(view) {
   let state = await call('themes');
   let filter = 'all';
@@ -117,6 +140,10 @@ export async function themes(view) {
       const r = await attempt(() => call('theme_import'));
       if (r) { const { imported, ...rest } = r; update(rest); if (imported) toast(`Imported “${imported.name}”.`); }
     } }, icon('file_open'), 'Import theme'),
+    h('button', { class: 'btn', title: 'Start a new theme from a design exported from Google Stitch (code.html or ZIP)', onclick: async () => {
+      const picked = await pickStitch();
+      if (picked) openCreator({ stitch: picked });
+    } }, icon('design_services'), 'From Stitch'),
     h('button', { class: 'btn', onclick: () => attempt(() => call('open_folder', { which: 'themes' })) }, icon('folder'), 'Theme folder'),
     h('button', { class: 'btn primary', onclick: () => openCreator({ preset: 'dark' }) }, icon('add'), 'Create theme'));
 
