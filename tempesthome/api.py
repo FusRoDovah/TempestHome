@@ -20,6 +20,7 @@ from tempesthome.core.errors import AppError
 from tempesthome.core.paths import programs_dir
 from tempesthome.services import activity
 from tempesthome.services.apps import Apps
+from tempesthome.services.data import Data
 from tempesthome.services.finance import Finance
 from tempesthome.services.games import Games
 from tempesthome.services.launcher import Launcher
@@ -59,6 +60,8 @@ class Api:
         self._finance = Finance(self._db)
         self._shortcuts = Shortcuts(self._db)
         self._widgets = Widgets(self._db)
+        self._data = Data(self._db, folder / "images")
+        self._notice: Callable[[dict], None] | None = None
         self._pictures = Pictures(folder / "images")
         self._launcher = launcher or Launcher()
         self._choose_folder = choose_folder
@@ -83,6 +86,7 @@ class Api:
                 on_theme()
         self._watcher = ConfigWatcher(self._themes.store, changed)
         self._watcher.start()
+        self._notice = on_notice
         if on_notice:
             threading.Thread(target=self._announce, args=(on_notice,), daemon=True, name="notices").start()
 
@@ -155,6 +159,55 @@ class Api:
             os.startfile(folder)  # noqa: S606 - a folder of our own
         else:
             subprocess.Popen(["xdg-open", str(folder)])
+
+    # data: backup, restore, export, import ----------------------------------------------------------
+    def data_backup(self) -> dict[str, Any] | None:
+        target = self._save_as(f"TempestHome backup {datetime.now():%Y-%m-%d}.zip")
+        return self._data.backup(target) if target else None
+
+    def data_restore(self) -> dict[str, Any] | None:
+        """Replaces all data with a backup. A safety copy of the current data is made first."""
+        chosen = self._pick("backup")
+        if not chosen:
+            return None
+        result = self._data.restore(chosen)
+        self._modules = Modules(self._db)   # modules a newer version knows are added again
+        return {**result, "boot": self.boot()}
+
+    def data_export(self) -> dict[str, Any] | None:
+        target = self._save_as(f"TempestHome export {datetime.now():%Y-%m-%d}.json")
+        return self._data.export(target) if target else None
+
+    def data_import(self) -> dict[str, Any] | None:
+        chosen = self._pick("export")
+        if not chosen:
+            return None
+        result = self._data.import_(chosen)
+        self._modules = Modules(self._db)
+        return {**result, "boot": self.boot()}
+
+    def data_copies(self) -> list[dict]:
+        return self._data.backups()
+
+    def notification_test(self) -> bool:
+        """Shows a test notification. False when notifications cannot be shown (no taskbar icon)."""
+        if self._notice is None:
+            return False
+        self._notice({"kind": "test", "key": f"test:{datetime.now().isoformat()}", "title": "TempestHome",
+                      "text": "Notifications work. Reminders, tasks and appointments are announced like this."})
+        return True
+
+    def about(self) -> dict[str, Any]:
+        from importlib import metadata
+
+        def version(package: str) -> str | None:
+            try:
+                return metadata.version(package)
+            except metadata.PackageNotFoundError:
+                return None
+        return {"version": __version__, "python": sys.version.split()[0], "pywebview": version("pywebview"),
+                "tempest_themes": version("tempest-themes"), "schema": self._db.value("PRAGMA user_version"),
+                "frozen": bool(getattr(sys, "frozen", False))}
 
     # planner: tasks, calendar, reminders -----------------------------------------------------------
     def planner(self) -> dict[str, Any]:

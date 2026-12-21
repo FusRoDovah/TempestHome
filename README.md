@@ -46,6 +46,13 @@ Tests:
 - Other Tempest apps can share their recent activity in `%APPDATA%\Tempest\activity\<app>.json`. Home only reads these files, and each app can be switched off in Settings → Integrations.
 - Covers you add are copied into Home's data folder. Web links open in your normal browser.
 
+## Your data
+
+- Everything is in one SQLite database in Home's data folder (Settings → Data shows where), plus the pictures you added.
+- **Back up** writes one zip with the database and pictures; **Restore** reads it back. **Export** writes a readable JSON file of all data (without pictures); **Import** reads such a file.
+- Restore and import replace the current data. A safety copy is always made first, and also before every update of Home; the newest 12 are kept in `backups/`.
+- Files are checked before they are used: the backup's database must pass SQLite's integrity check and be from this or an older version, picture names and contents are verified, and anything unexpected is refused.
+
 ## Installing apps
 
 - The newest stable release is used, or the newest prerelease if an app has no stable release yet.

@@ -53,7 +53,7 @@ export function confirmDialog({ title, body = [], confirm = 'OK', danger = false
     const scrim = h('div', { class: 'scrim', onclick: (e) => { if (e.target === scrim) close(false); } },
       h('div', { class: 'dialog', role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
         h('h2', {}, title), ...[body].flat(),
-        h('div', { class: 'actions' }, h('button', { class: 'btn', onclick: () => close(false) }, cancel), yes)));
+        h('div', { class: 'actions' }, cancel !== null && h('button', { class: 'btn', onclick: () => close(false) }, cancel), yes)));
     const keys = (e) => { if (e.key === 'Escape') close(false); };
     document.addEventListener('keydown', keys);
     document.body.append(scrim);

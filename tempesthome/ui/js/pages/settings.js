@@ -17,6 +17,24 @@ const INTEGRATIONS = [
   ['tempestedit', 'TempestEdit', 'Recently edited files (Editing).'],
 ];
 
+const PERMISSION = {
+  'network:github': 'Connects to GitHub when you check for, install or update apps',
+  'launch:tempest-apps': 'Starts installed Tempest apps',
+  notifications: 'Shows Windows notifications',
+  'read:tempestplayer': 'Reads what TempestPlayer shares', 'read:tempestdl': 'Reads what TempestDL shares',
+  'read:tempestwatch': 'Reads what TempestWatch shares', 'read:tempestread': 'Reads what TempestRead shares',
+  'read:tempestedit': 'Reads what TempestEdit shares',
+  'launch:files': 'Opens files and folders you chose',
+  'launch:games': 'Starts games you chose, after you confirmed each once',
+};
+const CREDITS = [
+  ['Python', 'PSF License'], ['pywebview', 'BSD 3-Clause'], ['Bottle', 'MIT'], ['pythonnet, clr_loader', 'MIT'], ['proxy_tools', 'MIT'],
+  ['cffi', 'MIT'], ['pycparser', 'BSD 3-Clause'], ['typing_extensions', 'PSF License'], ['Tempest Themes', 'GPL 3.0'],
+  ['Material Symbols (icons)', 'Apache License 2.0'], ['Ubuntu (font)', 'Ubuntu Font Licence 1.0'],
+  ['Space Grotesk, Space Mono, Inter, Atkinson Hyperlegible, Alegreya Sans, Cinzel, Orbitron, Exo 2, Bebas Neue, Bungee, Black Ops One, Pixelify Sans, Grenze, Almendra, IM Fell English SC (fonts)', 'SIL Open Font License 1.1'],
+  ['PyInstaller (builds the program)', 'GPL 2.0 with bootloader exception'],
+];
+
 export async function settings(view) {
   const { boot } = view.app;
   const box = h('div', { class: 'grid two' });
@@ -41,6 +59,51 @@ export async function settings(view) {
   }
 
   const on = (id) => boot.modules.some((m) => m.id === id && m.enabled);
+  let shared = {};
+  let copies = [];
+  let about = null;
+
+  async function loadShared() { shared = await call('activity').catch(() => ({})); draw(); }
+
+  function status(app) {
+    const x = shared[app];
+    if (!x) return null;
+    if (!x.installed && !x.shared) return h('span', { class: 'chip faint' }, 'Not installed');
+    if (!x.enabled) return h('span', { class: 'chip faint' }, 'Off');
+    if (x.shared) return h('span', { class: 'chip good', title: x.updatedAt ? `Updated ${x.updatedAt}` : '' }, 'Sharing');
+    return h('span', { class: 'chip soft' }, 'Installed · not sharing yet');
+  }
+
+  function permissions() {
+    const seen = new Map();
+    for (const m of boot.modules.filter((x) => x.enabled)) {
+      for (const p of m.permissions) {
+        const text = PERMISSION[p] ?? p;
+        seen.set(text, [...(seen.get(text) ?? []), m.name]);
+      }
+    }
+    return [...seen].map(([text, by]) => [text, by.join(', ')]);
+  }
+
+  async function replace(method, title, text) {
+    if (!await confirmDialog({ title, body: [h('p', { class: 'soft' }, text), h('p', { class: 'mono faint' }, 'A safety copy of the current data is made first.')], confirm: 'Choose file', danger: true })) return;
+    const r = await attempt(() => call(method));
+    if (!r) return;
+    view.app.boot = r.boot;
+    window.tempestSettings = r.boot.settings;
+    toast(method === 'data_restore' ? 'The backup is restored.' : `${r.rows} entries imported.`);
+    location.hash = '#/dashboard';
+    location.reload();
+  }
+
+  function licenses() {
+    confirmDialog({ title: 'Licenses & credits', confirm: 'Close', cancel: null, body: [
+      h('p', { class: 'soft' }, 'TempestHome is free software: GNU General Public License 3.0. It uses these parts, each under its own license:'),
+      h('table', { class: 'list' }, h('tbody', {}, CREDITS.map(([what, license]) => h('tr', {}, h('td', {}, what), h('td', { class: 'mono soft' }, license))))),
+      h('p', { class: 'mono faint' }, 'Windows shows the interface with Microsoft Edge WebView2, which is part of Windows and not included.')] });
+  }
+
+  Promise.all([call('activity'), call('data_copies'), call('about')]).then(([a, c, b]) => { shared = a; copies = c; about = b; if (view.current()) draw(); }).catch(() => {});
 
   function draw() {
     const s = boot.settings;
@@ -77,22 +140,49 @@ export async function settings(view) {
           CURRENCIES.map((c) => h('option', { value: c, selected: c === s.currency ? true : null }, c))), 'Only how amounts are shown. Nothing is converted.'),
         line('Hide amounts', switchButton(s.hide_amounts, '', (v) => set('hide_amounts', v)),
           'Shows dots instead of amounts on the dashboard and the Finance page, for example when others can see your screen.')),
+      on('tasks') && section('Notifications', 'notifications',
+        line('Reminders', switchButton(s.notify_reminders, '', (v) => set('notify_reminders', v))),
+        line('Tasks with a due time', switchButton(s.notify_tasks, '', (v) => set('notify_tasks', v))),
+        line('Appointments', switchButton(s.notify_events, '', (v) => set('notify_events', v))),
+        line('Before appointments', h('select', { 'aria-label': 'Minutes before appointments', onchange: (e) => set('event_lead', Number(e.target.value)) },
+          [0, 5, 10, 15, 30, 60].map((m) => h('option', { value: m, selected: m === s.event_lead ? true : null }, m ? `${m} min` : 'At the start')))),
+        h('div', { class: 'row' }, h('button', { class: 'btn small', onclick: async () => {
+          const shown = await attempt(() => call('notification_test'));
+          if (shown === false) toast('Notifications are not available here. Due items still appear in TempestHome.', true);
+        } }, icon('notifications_active'), 'Send a test notification')),
+        h('p', { class: 'mono faint' }, 'Shown as Windows notifications while TempestHome runs, also in the taskbar. Windows’ own notification settings and Focus assist decide whether they appear. Without notifications everything still works inside TempestHome.')),
       section('Integrations', 'hub',
-        h('p', { class: 'soft' }, 'Tempest apps can share what you played, watched, read, downloaded or edited recently. TempestHome only reads what they share and never changes it. Switch off an app to stop showing its activity.'),
-        INTEGRATIONS.map(([app, name, what]) => line(name, switchButton(s[`share_${app}`], '', (v) => set(`share_${app}`, v)), what))),
+        h('p', { class: 'soft' }, 'Tempest apps can share what you played, watched, read, downloaded or edited recently. TempestHome only reads what they share and never changes it. Switch off an app to stop reading its activity.'),
+        INTEGRATIONS.map(([app, name, what]) => line(h('span', { class: 'row', style: { gap: '8px' } }, name, status(app)),
+          switchButton(s[`share_${app}`], '', (v) => set(`share_${app}`, v).then(loadShared)), what)),
+        h('a', { class: 'btn small', href: '#/apps', style: { alignSelf: 'flex-start' } }, icon('apps'), 'Tempest apps')),
       section('Privacy & connections', 'shield',
-        h('p', { class: 'soft' }, 'TempestHome needs no account and keeps everything on this computer.'),
-        h('ul', { class: 'soft', style: { margin: 0, paddingLeft: '18px' } },
+        h('p', { class: 'soft' }, 'TempestHome needs no account. Everything stays in its data folder on this computer.'),
+        h('h3', {}, 'Connections'),
+        h('ul', { class: 'soft plain-list' },
           h('li', {}, 'GitHub (github.com) — only when you check for, install or update Tempest apps.'),
-          h('li', {}, 'No other connections. Fonts and icons are built in.'))),
+          h('li', {}, 'Web links you open from shortcuts or Learning open in your normal browser.'),
+          h('li', {}, 'Nothing else. Fonts and icons are built in; nothing is sent anywhere.')),
+        h('h3', {}, 'What switched-on modules may do'),
+        h('ul', { class: 'soft plain-list' }, permissions().map(([text, by]) => h('li', {}, text, h('span', { class: 'mono faint' }, ` — ${by}`)))),
+        h('a', { class: 'btn small', href: '#/modules', style: { alignSelf: 'flex-start' } }, icon('tune'), 'Manage modules')),
       section('Data', 'folder',
+        h('p', { class: 'soft' }, 'A backup holds all of TempestHome’s data and pictures in one file. An export is a readable JSON file of the data, without pictures.'),
+        h('div', { class: 'row' },
+          h('button', { class: 'btn small primary', onclick: async () => { const r = await attempt(() => call('data_backup')); if (r) toast(`Backup saved: ${r.file}`); } }, icon('backup'), 'Back up'),
+          h('button', { class: 'btn small', onclick: () => replace('data_restore', 'Restore a backup?', 'All current data is replaced by the backup you choose next.') }, icon('settings_backup_restore'), 'Restore'),
+          h('button', { class: 'btn small', onclick: async () => { const r = await attempt(() => call('data_export')); if (r) toast(`${r.rows} entries exported to ${r.file}`); } }, icon('download'), 'Export'),
+          h('button', { class: 'btn small', onclick: () => replace('data_import', 'Import an export?', 'All current data is replaced by the export you choose next. Pictures are kept.') }, icon('upload'), 'Import')),
+        h('p', { class: 'mono faint' }, `Before every restore, import and update a safety copy is made automatically (the newest 12 are kept${copies.length ? `, newest from ${copies[0].at.replace('T', ' ')}` : ''}).`),
         line('TempestHome data', h('button', { class: 'btn small', onclick: () => attempt(() => call('open_folder', { which: 'data' })) }, 'Open'), boot.folders.data),
         line('Installed Tempest apps', h('button', { class: 'btn small', onclick: () => attempt(() => call('open_folder', { which: 'programs' })) }, 'Open'), boot.folders.programs),
-        line('Shared Tempest themes', h('button', { class: 'btn small', onclick: () => attempt(() => call('open_folder', { which: 'themes' })) }, 'Open'), boot.folders.themes),
-        h('p', { class: 'mono faint' }, 'Safety copies of the database are made before every update of TempestHome.')),
+        line('Shared Tempest themes', h('button', { class: 'btn small', onclick: () => attempt(() => call('open_folder', { which: 'themes' })) }, 'Open'), boot.folders.themes)),
       section('About', 'info',
         h('p', {}, `TempestHome ${boot.version} — the optional hub of the Tempest apps. Every Tempest app also works without it.`),
-        h('p', { class: 'mono faint' }, 'Fonts: SIL Open Font License 1.1 / Ubuntu Font Licence 1.0. Icons: Material Symbols, Apache License 2.0.')));
+        about && h('p', { class: 'mono faint' }, `Data version ${about.schema} · Python ${about.python} · pywebview ${about.pywebview ?? '–'} · tempest-themes ${about.tempest_themes ?? '–'}`),
+        line('Language', h('span', { class: 'soft' }, 'English'), 'More languages may come later.'),
+        h('p', { class: 'soft' }, 'Free software under the GNU General Public License 3.0. Made for the Tempest apps.'),
+        h('div', { class: 'row' }, h('button', { class: 'btn small', onclick: licenses }, icon('gavel'), 'Licenses & credits'))));
   }
   draw();
   view.add(box);

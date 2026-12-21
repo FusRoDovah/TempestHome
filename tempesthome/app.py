@@ -59,6 +59,8 @@ def main() -> None:
         "csv": ("CSV files (*.csv;*.txt)",),
         "media": ("Music and videos (*.mp3;*.flac;*.wav;*.ogg;*.opus;*.m4a;*.aac;*.wma;*.mp4;*.mkv;*.webm;*.avi;*.mov;*.m3u;*.m3u8)", "All files (*.*)"),
         "file": ("All files (*.*)",),
+        "backup": ("TempestHome backups (*.zip)",),
+        "export": ("TempestHome exports (*.json)",),
     }
 
     def choose_file(what: str) -> str | None:
