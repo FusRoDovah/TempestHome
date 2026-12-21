@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.2
+
+**Changed**
+
+- Theme Creator lists TempestPlayer among the apps that show background art: Player 0.6.2 draws and animates it too (tempest-themes 0.2.6)
+
 ## 1.3.1
 
 **Changed**
