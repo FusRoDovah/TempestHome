@@ -269,7 +269,9 @@ class ThemesTest(Base):
         dl = next(a for a in state["apps"] if a["id"] == "tempestdl")
         self.assertEqual(dl["compat"]["status"], "partial")  # colours and fonts, not the background art
         player = next(a for a in state["apps"] if a["id"] == "tempestplayer")
-        self.assertEqual(player["compat"]["status"], "none")  # honest: TempestPlayer does not read themes yet
+        self.assertEqual(player["compat"]["status"], "partial")  # colours and fonts
+        read = next(a for a in state["apps"] if a["id"] == "tempestread")
+        self.assertEqual(read["compat"]["status"], "none")  # honest: TempestRead does not read themes yet
         state = api.theme_app("tempestdl", "skyrim")
         dl = next(a for a in state["apps"] if a["id"] == "tempestdl")
         self.assertEqual((dl["theme"], dl["follows"]), ("skyrim", False))
