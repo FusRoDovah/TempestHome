@@ -7,7 +7,7 @@ import os
 import subprocess
 import sys
 import threading
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -32,6 +32,7 @@ from tempesthome.services.modules import Modules
 from tempesthome.services.planner import Planner
 from tempesthome.services.settings import Settings
 from tempesthome.services.themes import Themes
+from tempesthome.services.widgets import Widgets
 from tempesthome.storage.database import Database
 from tempesthome.system import autostart
 
@@ -57,6 +58,7 @@ class Api:
         self._learning = Learning(self._db)
         self._finance = Finance(self._db)
         self._shortcuts = Shortcuts(self._db)
+        self._widgets = Widgets(self._db)
         self._pictures = Pictures(folder / "images")
         self._launcher = launcher or Launcher()
         self._choose_folder = choose_folder
@@ -227,6 +229,120 @@ class Api:
             records.update(item_id, cover=self._pictures.add(chosen))
         self._pictures.remove(old["cover"])
         return records.get(item_id)
+
+    # dashboard -----------------------------------------------------------------------------------------
+    def dashboard(self) -> dict[str, Any]:
+        """The placed widgets of switched-on modules with what each one shows, and the saved layouts.
+        Hidden widgets get no data."""
+        on = self._modules.enabled_ids()
+        layout = self._widgets.layout(on)
+        data = {}
+        for widget in layout["widgets"]:
+            if widget["hidden"]:
+                continue
+            try:
+                data[widget["id"]] = self._widget_data(widget["kind"], widget["config"])
+            except Exception:  # noqa: BLE001 - one broken widget must not break the dashboard
+                log.exception("Widget %s failed", widget["kind"])
+                data[widget["id"]] = {"error": "This widget could not be loaded."}
+        return {**layout, "data": data, "layouts": self._widgets.layouts()}
+
+    def _widget_data(self, kind: str, config: dict) -> Any:
+        today = date.today()
+        iso = today.isoformat()
+        count = config.get("count", 5)
+        if kind in ("welcome", "clock"):
+            return {}
+        if kind == "theme":
+            t = self.themes()
+            current = next((x for x in t["themes"] if x["id"] == t["global"]), None)
+            return {"name": current["name"] if current else t["global"], "mode": t["mode"],
+                    "own": sum(1 for a in t["apps"] if not a["follows"] and a["reason"] != "app-default")}
+        if kind == "tempest-apps":
+            return self.apps()
+        if kind == "shortcuts":
+            items = self._shortcuts.list("applications")
+            return [s for s in items if s["pinned"]] if config["only"] == "pinned" else items
+        if kind == "activity":
+            merged = []
+            for app, shared in self.activity().items():
+                merged += [{**item, "app": app} for item in shared["items"]] if shared.get("shared") else []
+            return sorted(merged, key=lambda i: i["at"], reverse=True)[:count]
+        if kind in ("today", "priorities", "reminders", "week"):
+            state = self._planner.state()
+            open_tasks = [t for t in state["tasks"] if not t["done"] and not t["parent_id"]]
+            if kind == "today":
+                due = [t for t in open_tasks if t["due_date"] == iso or (config["overdue"] and t["due_date"] and t["due_date"] < iso)]
+                done = sum(1 for t in state["tasks"] if t["done"] and (t["done_at"] or "")[:10] == iso and not t["parent_id"])
+                return {"tasks": due, "done_today": done}
+            if kind == "priorities":
+                return [t for t in open_tasks if t["priority"] >= config["level"]][:count]
+            if kind == "reminders":
+                return [r for r in state["reminders"] if not r["done"]][:count]
+            start = today - timedelta(days=(today.weekday() + (1 if self._settings.get("week_start") == "sunday" else 0)) % 7)
+            last = start + timedelta(days=6)
+            events = self._planner.occurrences(start.isoformat(), last.isoformat())
+            return {"start": start.isoformat(), "days": [
+                {"day": (start + timedelta(days=i)).isoformat(),
+                 "events": [e for e in events if e["start"][:10] <= (start + timedelta(days=i)).isoformat() <= e["end"][:10]],
+                 "tasks": [t for t in open_tasks if t["due_date"] == (start + timedelta(days=i)).isoformat()]} for i in range(7)]}
+        if kind == "agenda":
+            return self._planner.occurrences(iso, (today + timedelta(days=config["days"] - 1)).isoformat())[:count]
+        if kind == "finance":
+            f = self._finance.state(None)
+            return {k: f[k] for k in ("month", "income", "expense", "net", "budgets", "budget_total", "goals")}
+        if kind == "learning":
+            state = self._learning.state()
+            return {"totals": state["totals"], "subjects": [{"id": s["id"], "name": s["name"], "progress": s["progress"], "minutes_week": s["minutes_week"]}
+                                                            for s in state["subjects"] if s["status"] == "active"][:4]}
+        if kind == "reading":
+            state = self.reading()
+            return {"goal": state["goal"], "stats": state["stats"], "year": state["year"],
+                    "books": [b for b in state["books"] if b["status"] == "reading"][:3]}
+        if kind == "games":
+            state = self._games.state()
+            playing = [g for g in state["games"] if g["status"] == "playing"]
+            return {"stats": state["stats"], "playing": sorted(playing, key=lambda g: g["updated_at"], reverse=True)[:3]}
+        if kind == "media":
+            apps = ["tempestplayer", "tempestwatch", "tempestdl"] if config["source"] == "all" else [config["source"]]
+            shared = self.activity(apps)
+            items = sorted(({**i, "app": a} for a, s in shared.items() if s.get("shared") for i in s["items"]), key=lambda i: i["at"], reverse=True)
+            return {"items": items[:count], "apps": {a: {k: s[k] for k in ("enabled", "installed", "shared")} for a, s in shared.items()},
+                    "shortcuts": len(self._shortcuts.list("media"))}
+        if kind == "editing":
+            shared = self.activity(["tempestedit"])["tempestedit"]
+            return {"items": shared["items"][:count], "enabled": shared["enabled"], "installed": shared["installed"],
+                    "shared": shared.get("shared", False), "shortcuts": len(self._shortcuts.list("editing"))}
+        raise AppError("Unknown widget")
+
+    def widget_add(self, kind: str) -> dict[str, Any]:
+        self._widgets.layout(self._modules.enabled_ids())   # default widgets first, then the new one after them
+        self._widgets.add(kind)
+        return self.dashboard()
+
+    def widget_remove(self, widget: str) -> dict[str, Any]:
+        self._widgets.remove(widget)
+        return self.dashboard()
+
+    def widget_update(self, widget: str, size: str | None = None, hidden: bool | None = None, config: dict | None = None) -> dict[str, Any]:
+        self._widgets.update(widget, size, hidden, config)
+        return self.dashboard()
+
+    def widget_order(self, widgets: list) -> dict[str, Any]:
+        self._widgets.order(widgets)
+        return self.dashboard()
+
+    def layout_save(self, name: str) -> dict[str, Any]:
+        self._widgets.save_layout(name)
+        return self.dashboard()
+
+    def layout_apply(self, layout: str) -> dict[str, Any]:
+        self._widgets.apply_layout(layout)
+        return self.dashboard()
+
+    def layout_delete(self, layout: str) -> dict[str, Any]:
+        self._widgets.delete_layout(layout)
+        return self.dashboard()
 
     # games ---------------------------------------------------------------------------------------------
     def games(self) -> dict[str, Any]:

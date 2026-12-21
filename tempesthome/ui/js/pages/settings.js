@@ -1,7 +1,7 @@
 // Settings (spec section 20). Only settings that work are shown.
 
 import { call } from '../api.js';
-import { attempt, fill, h, icon, segmented, switchButton, toast } from '../dom.js';
+import { attempt, confirmDialog, fill, h, icon, segmented, switchButton, toast } from '../dom.js';
 import { formatDate, formatTime } from '../format.js';
 import { applyTheme } from '../theme.js';
 
@@ -55,6 +55,13 @@ export async function settings(view) {
             .map(([k, t]) => h('option', { value: k, selected: k === s.start_page ? true : null }, t))),
           'Pages of modules that are switched off open the dashboard instead.'),
         line('Week starts on', segmented([['monday', 'Monday'], ['sunday', 'Sunday']], s.week_start, (v) => set('week_start', v), 'Week starts on'))),
+      section('Dashboard', 'dashboard',
+        h('p', { class: 'soft' }, 'Add, remove, move, resize, hide and configure widgets with “Customize” on the dashboard. Layouts can be saved there too.'),
+        h('div', { class: 'row' }, h('a', { class: 'btn', href: '#/dashboard' }, icon('dashboard_customize'), 'Go to the dashboard'),
+          h('button', { class: 'btn', onclick: async () => {
+            if (!await confirmDialog({ title: 'Reset the dashboard?', body: h('p', { class: 'soft' }, 'The default widgets of your modules are placed again. Saved layouts stay.'), confirm: 'Reset' })) return;
+            if (await attempt(() => call('layout_apply', { layout: 'default' }))) toast('The dashboard has its default layout again.');
+          } }, icon('restart_alt'), 'Reset to default'))),
       section('Startup & taskbar', 'rocket_launch',
         line('Keep running in the taskbar when the window is closed', switchButton(s.keep_in_tray, '', (v) => set('keep_in_tray', v)),
           'The TempestHome icon next to the clock opens any installed Tempest app with a right-click.'),

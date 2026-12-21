@@ -68,7 +68,17 @@ export async function confirmProgram(program) {
   });
 }
 
-const KIND_ICON = { program: 'apps', file: 'description', folder: 'folder', link: 'link' };
+export const KIND_ICON = { program: 'apps', file: 'description', folder: 'folder', link: 'link' };
+
+/** Opens a shortcut; a program asks once before its first start. The answer holds the module's new list. */
+export async function openShortcut(s) {
+  let answer = await attempt(() => call('shortcut_open', { shortcut: s.id }));
+  if (answer?.confirm) {
+    if (!await confirmProgram(answer.program)) return null;
+    answer = await attempt(() => call('shortcut_open', { shortcut: s.id, trust: true }));
+  }
+  return answer ?? null;
+}
 
 /**
  * The shortcut list of a module: add, open, rename, categories, pin, reorder, remove.
@@ -97,11 +107,7 @@ export function shortcutList(module, kinds, { empty, searchable = false, openHin
   }
 
   async function open(s) {
-    let answer = await attempt(() => call('shortcut_open', { shortcut: s.id }));
-    if (answer?.confirm) {
-      if (!await confirmProgram(answer.program)) return;
-      answer = await attempt(() => call('shortcut_open', { shortcut: s.id, trust: true }));
-    }
+    const answer = await openShortcut(s);
     if (answer) { list = answer.list; draw(); }
   }
 
@@ -159,8 +165,8 @@ export function shortcutList(module, kinds, { empty, searchable = false, openHin
   return box;
 }
 
-const APP_NAMES = { tempestplayer: 'TempestPlayer', tempestdl: 'TempestDL', tempestread: 'TempestRead', tempestedit: 'TempestEdit', tempestwatch: 'TempestWatch' };
-const ITEM_ICON = { track: 'music_note', video: 'movie', episode: 'live_tv', title: 'live_tv', book: 'auto_stories', download: 'download', file: 'description' };
+export const APP_NAMES = { tempestplayer: 'TempestPlayer', tempestdl: 'TempestDL', tempestread: 'TempestRead', tempestedit: 'TempestEdit', tempestwatch: 'TempestWatch' };
+export const ITEM_ICON = { track: 'music_note', video: 'movie', episode: 'live_tv', title: 'live_tv', book: 'auto_stories', download: 'download', file: 'description' };
 
 /** What one Tempest app shares about its recent activity, with an honest note when there is nothing. */
 export function sharedActivity(shared, settings, { title, symbol, limit = 8 } = {}) {

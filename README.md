@@ -25,7 +25,7 @@ Tests:
 | Area | What it covers |
 |---|---|
 | Setup | First start: choose modules, date and time format, and a theme with a live preview. Can be skipped. |
-| Dashboard | Clock, shortcuts to the Tempest apps, the current theme, active modules. |
+| Dashboard | Widgets of the switched-on modules: welcome and clock, today's tasks, priorities, calendar overview, reminders, weekly overview, recent activity, finance, learning, reading, games, media, recent file work, quick shortcuts and the Tempest apps. **Customize** adds, removes, moves (drag or arrows), resizes, hides and configures them; layouts can be saved, and built-in ones are offered. |
 | Tasks, Calendar, Reminders | Module “Calendar & Tasks”: tasks with priorities, due dates, categories, tags, subtasks and repetition; views, search and filters. Calendar with month, week, day and agenda views, repeating appointments and task deadlines. Reminders with snoozing, linked to tasks or appointments; Windows notifications while Home runs. Times are the local time of this computer. |
 | Applications | Finds installed Tempest apps, installs and updates them from GitHub Releases, uninstalls the ones it installed, locates manually installed ones. Your own shortcuts to programs, folders, files and web pages, with categories and pins. A program starts only after you confirmed it once. |
 | Finance | Income and expenses you enter, repeating payments, monthly budgets per category, savings goals, a 12-month chart, CSV import (English and German bank exports) and export. No bank connection. Amounts can be hidden. |

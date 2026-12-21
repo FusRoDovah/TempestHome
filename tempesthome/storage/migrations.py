@@ -214,4 +214,13 @@ STEPS: list[str] = [
         created_at TEXT NOT NULL, updated_at TEXT NOT NULL, deleted_at TEXT
     );
     """,
+    # 4: saved dashboard layouts. data is a JSON list of {kind, size, hidden, config}.
+    """
+    CREATE TABLE layouts (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        data TEXT NOT NULL,
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL, deleted_at TEXT
+    );
+    """,
 ]
