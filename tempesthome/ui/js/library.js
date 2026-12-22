@@ -25,10 +25,12 @@ export function ratingPicker(value) {
   return select(options, value ?? '', { 'aria-label': 'Rating' });
 }
 
-/** A cover picture from TempestHome's data folder, or a symbol. */
+/** A cover picture from TempestHome's data folder, or a symbol. A square picture (a game's icon)
+ *  is shown whole in the middle instead of cut to the cover's shape. */
 export function cover(name, symbol, label) {
   return name
-    ? h('img', { class: 'cover', src: `img/${name}`, alt: label ? `Cover of ${label}` : '', loading: 'lazy' })
+    ? h('img', { class: 'cover', src: `img/${name}`, alt: label ? `Cover of ${label}` : '', loading: 'lazy',
+      onload: (e) => { const img = e.target; if (img.naturalWidth >= img.naturalHeight * 0.9) img.classList.add('square'); } })
     : h('div', { class: 'cover none', 'aria-hidden': 'true' }, icon(symbol));
 }
 

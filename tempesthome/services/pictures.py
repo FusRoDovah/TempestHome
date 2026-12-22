@@ -46,6 +46,18 @@ class Pictures:
         shutil.copyfile(src, self.folder / name)
         return name
 
+    def add_data(self, data: bytes) -> str:
+        """A picture made here (an icon turned into PNG), checked like a chosen one."""
+        if len(data) > LARGEST:
+            raise AppError("The picture is larger than 8 MB")
+        kind = kind_of(data[:16])
+        if kind is None:
+            raise AppError("Only PNG, JPEG, GIF and WebP pictures can be used")
+        self.folder.mkdir(parents=True, exist_ok=True)
+        name = f"{uuid.uuid4().hex}.{kind}"
+        (self.folder / name).write_bytes(data)
+        return name
+
     def remove(self, name: str | None) -> None:
         if name and NAME.match(name):
             (self.folder / name).unlink(missing_ok=True)

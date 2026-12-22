@@ -1,12 +1,15 @@
 """Games that launchers installed on this computer: Steam, Epic Games, Riot Games, HoYoPlay and GOG.
 
-Only local files and the Windows registry are read: no account, nothing from the internet. Each
+Only local files and the Windows registry are read: no account, nothing from the internet. A game
+gets the cover its launcher keeps on this computer (Steam, Epic Games), else its icon. Each
 launcher starts its own games, so a found game keeps how its launcher starts it (`launch`), and that
 is checked against fixed patterns again before every start (see `command`).
 """
 
 from __future__ import annotations
 
+import json
+import os
 import re
 import sys
 from collections.abc import Iterable
@@ -43,6 +46,7 @@ class Found:
     last_played: str | None = None   # a day, YYYY-MM-DD
     cover: Path | None = None
     extra: bool = False              # a demo, playtest or tool: not chosen at first
+    icon: str | None = None          # an .ico file or "program.exe,index", when there is no cover
 
     @property
     def key(self) -> str:
@@ -205,7 +209,7 @@ def uninstall_entries() -> list[dict[str, str]]:
                     try:
                         with winreg.OpenKey(root, winreg.EnumKey(root, i)) as sub:
                             entry = {}
-                            for name in ("DisplayName", "Publisher", "UninstallString", "InstallLocation"):
+                            for name in ("DisplayName", "Publisher", "UninstallString", "InstallLocation", "DisplayIcon"):
                                 try:
                                     entry[name] = str(winreg.QueryValueEx(sub, name)[0])
                                 except OSError:
@@ -240,6 +244,7 @@ def registry_games(entries: Iterable[dict[str, str]]) -> list[Found]:
         else:
             continue
         f.extra = bool(EXTRAS.search(name))
+        f.icon = (entry.get("DisplayIcon") or "").strip() or None
         found[f.key] = f
     return list(found.values())
 
@@ -259,7 +264,7 @@ def gog_entries() -> list[dict[str, str]]:
                 game_id = winreg.EnumKey(root, i)
                 with winreg.OpenKey(root, game_id) as sub:
                     entry = {"id": game_id}
-                    for name in ("gameName", "exe"):
+                    for name in ("gameName", "exe", "path"):
                         try:
                             entry[name] = str(winreg.QueryValueEx(sub, name)[0])
                         except OSError:
@@ -275,13 +280,64 @@ def gog_games(entries: Iterable[dict[str, str]]) -> list[Found]:
     for entry in entries:
         name, exe, game_id = (entry.get("gameName") or "").strip(), (entry.get("exe") or "").strip(), entry.get("id", "")
         if name and game_id.isdigit() and exe.lower().endswith(".exe"):
-            out.append(Found("gog", game_id, name, {"program": exe, "args": []}, extra=bool(EXTRAS.search(name))))
+            folder = (entry.get("path") or "").strip()
+            ico = Path(folder) / f"goggame-{game_id}.ico" if folder else None
+            icon = str(ico) if ico is not None and ico.is_file() else exe
+            out.append(Found("gog", game_id, name, {"program": exe, "args": []}, extra=bool(EXTRAS.search(name)), icon=icon))
     return out
+
+
+# --- Epic Games' covers ------------------------------------------------------------------------------------
+EPIC_PICTURES = ("DieselGameBoxTall", "OfferImageTall", "Thumbnail", "DieselGameBox", "OfferImageWide")
+MD5 = re.compile(r"^[0-9a-f]{32}$")
+
+
+def epic_folder() -> Path | None:
+    local = os.environ.get("LOCALAPPDATA")
+    return Path(local) / "com.epicgames.eglv2" if local else None
+
+
+def epic_covers(folder: Path | None) -> dict[str, Path]:
+    """Cover pictures the Epic Games Launcher keeps, by catalog item: its catalog cache names each
+    item's pictures with a checksum, and the picture is stored under that checksum."""
+    if folder is None or not folder.is_dir():
+        return {}
+    try:
+        items = json.loads(_read(folder / "cache" / "prod" / "catalog-cache.json") or "{}").get("items")
+    except (ValueError, AttributeError):
+        return {}
+    images = folder / "images"
+    out: dict[str, Path] = {}
+    for item_id, entry in (items or {}).items() if isinstance(items, dict) else ():
+        item = entry.get("item") if isinstance(entry, dict) else None
+        pictures = item.get("keyImages") if isinstance(item, dict) else None
+        if not isinstance(pictures, list):
+            continue
+        by_type = {p.get("type"): p.get("md5") for p in pictures if isinstance(p, dict)}
+        for kind in EPIC_PICTURES:
+            md5 = by_type.get(kind)
+            if isinstance(md5, str) and MD5.match(md5):
+                found = next((images / f"{md5}{ext}" for ext in (".jpg", ".png", ".webp", "")
+                              if (images / f"{md5}{ext}").is_file()), None)
+                if found is not None:
+                    out[str(item_id)] = found
+                    break
+    return out
+
+
+def add_epic_covers(games: list[Found], covers: dict[str, Path]) -> None:
+    """An Epic game is known as namespace:item:app; the item names its cover."""
+    for game in games:
+        if game.source == "epic" and game.cover is None:
+            parts = game.source_id.split(":")
+            if len(parts) >= 2 and parts[1] in covers:
+                game.cover = covers[parts[1]]
 
 
 def scan() -> list[Found]:
     """Everything found on this computer, sorted by title."""
     games = steam_games(steam_root()) + registry_games(uninstall_entries()) + gog_games(gog_entries())
+    add_epic_covers(games, epic_covers(epic_folder()))
     return sorted(games, key=lambda g: g.title.casefold())
 
 

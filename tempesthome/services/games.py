@@ -9,7 +9,7 @@ from typing import Any
 
 from tempesthome.core import fields as F
 from tempesthome.core.errors import AppError
-from tempesthome.services import found_games, launcher
+from tempesthome.services import found_games, icons, launcher
 from tempesthome.services.found_games import Found
 from tempesthome.services.pictures import Pictures
 from tempesthome.services.records import Records
@@ -130,7 +130,7 @@ class Games:
             changes["launch"] = launch
         if f.minutes > row["minutes"]:
             changes["minutes"] = f.minutes
-        if not row["cover"] and f.cover:
+        if not row["cover"] and (f.cover or f.icon):
             changes["cover"] = self._picture(f, pictures)
         changes = {k: v for k, v in changes.items() if v is not None}
         if changes:
@@ -139,10 +139,17 @@ class Games:
 
     @staticmethod
     def _picture(f: Found, pictures: Pictures) -> str | None:
+        """The launcher's cover, else the game's icon."""
         try:
-            return pictures.add(f.cover) if f.cover else None
+            if f.cover:
+                return pictures.add(f.cover)
         except AppError:
-            return None   # a broken or unusual cache file: the game comes without a cover
+            pass          # a broken or unusual cache file: try the icon
+        try:
+            data = icons.picture(f.icon) if f.icon else None
+            return pictures.add_data(data) if data else None
+        except AppError:
+            return None   # the game comes without a cover
 
     def add_found(self, keys: Any, pictures: Pictures) -> int:
         """Adds the chosen games of the last search, or links them to the same game entered by hand.

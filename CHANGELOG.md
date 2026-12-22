@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+**New**
+
+- Games found in Epic Games, Riot Games, HoYoPlay and GOG get a picture too. Epic games get the cover the Epic Games Launcher keeps on this computer; the others get their icon, shown whole in the middle of the card. Games added before get theirs with the next **Find installed games**. Nothing is downloaded
+
 ## 1.3.2
 
 **Changed**

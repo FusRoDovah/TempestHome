@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import struct
+import sys
 import unittest
 from datetime import date
 from pathlib import Path
@@ -12,6 +14,7 @@ from test_library import LibraryBase
 
 from tempesthome.core.errors import AppError
 from tempesthome.services import found_games as fg
+from tempesthome.services import icons
 
 JPG = b"\xff\xd8\xff\xe0" + b"\0" * 64
 
@@ -53,10 +56,62 @@ ENTRIES = [
     {"DisplayName": "Fortnite", "Publisher": "Epic Games",
      "UninstallString": '"C:\\Epic\\EpicGamesLauncher.exe" "com.epicgames.launcher://apps/fn:4fe7:Fortnite?action=uninstall"'},
     {"DisplayName": "Zenless Zone Zero", "Publisher": "COGNOSPHERE PTE. LTD.",
-     "UninstallString": "C:\\Program Files\\HoYoPlay\\launcher.exe --uninstall_game=nap_global"},
+     "UninstallString": "C:\\Program Files\\HoYoPlay\\launcher.exe --uninstall_game=nap_global",
+     "DisplayIcon": "C:\\Program Files\\HoYoPlay\\ico\\nap_global.ico"},
     {"DisplayName": "Something", "Publisher": "Someone", "UninstallString": "C:\\x\\launcher.exe --uninstall_game=evil"},
     {"DisplayName": "Hollow Knight", "Publisher": "Team Cherry", "UninstallString": '"C:\\Steam\\steam.exe" steam://uninstall/367520'},
 ]
+
+
+def ico(*entries: tuple[int, bytes]) -> bytes:
+    """An icon file of (side, body) entries."""
+    head = struct.pack("<HHH", 0, 1, len(entries))
+    offset, table, bodies = 6 + 16 * len(entries), b"", b""
+    for side, body in entries:
+        table += struct.pack("<BBBBHHII", side % 256, side % 256, 0, 0, 1, 32, len(body), offset + len(bodies))
+        bodies += body
+    return head + table + bodies
+
+
+def dib(side: int, bgra: bytes) -> bytes:
+    """A 32-bit icon bitmap of one colour, stored bottom up with its (empty) mask."""
+    header = struct.pack("<IiiHHIIiiII", 40, side, side * 2, 1, 32, 0, 0, 0, 0, 0, 0)
+    return header + bgra * side * side + b"\0" * (((side + 31) // 32) * 4 * side)
+
+
+def png_size(data: bytes) -> tuple[int, int]:
+    assert data.startswith(icons.PNG_HEAD)
+    return struct.unpack(">II", data[16:24])
+
+
+class IconTest(unittest.TestCase):
+    def test_icon_files(self):
+        small_png = icons.png(16, 16, b"\1\2\3\4" * 256)
+        picture = icons.from_ico(ico((16, small_png), (48, dib(48, b"\x10\x20\x30\x80")), (32, dib(32, b"\0\0\0\0"))))
+        self.assertEqual(png_size(picture), (48, 48))                     # the largest one
+        import zlib
+        idat = picture[picture.index(b"IDAT") + 4:]
+        self.assertEqual(zlib.decompressobj().decompress(idat)[1:5], b"\x30\x20\x10\x80")   # BGRA turned into RGBA
+        self.assertEqual(icons.from_ico(ico((0, small_png), (48, b"x" * 60))), small_png)    # 0 means 256; a broken entry is left out
+        no_alpha = icons.from_ico(ico((8, dib(8, b"\1\2\3\0"))))
+        self.assertEqual(zlib.decompressobj().decompress(no_alpha[no_alpha.index(b"IDAT") + 4:])[1:5], b"\3\2\1\xff")
+        for bad in (b"", b"not an icon", ico((48, b"\0" * 10)), b"\0\0\1\0\xff\xff"):
+            self.assertIsNone(icons.from_ico(bad))
+
+    def test_picture_from_a_path(self):
+        folder = Path(self.enterContext(__import__("tempfile").TemporaryDirectory()))
+        (folder / "game.ico").write_bytes(ico((16, icons.png(16, 16, b"\0" * 1024))))
+        (folder / "notes.txt").write_text("x")
+        self.assertEqual(png_size(icons.picture(f'"{folder / "game.ico"}"')), (16, 16))
+        for spec in ("", str(folder / "notes.txt"), str(folder / "gone.ico"), "game.ico", "C:\\x.exe,abc"):
+            self.assertIsNone(icons.picture(spec), spec)
+
+    @unittest.skipUnless(sys.platform == "win32", "asks Windows for a program's icon")
+    def test_program_icon(self):
+        picture = icons.picture(f"{sys.executable},0")
+        self.assertIsNotNone(picture)
+        width, height = png_size(picture)
+        self.assertTrue(16 <= width <= 256 and width == height)
 
 
 class ReadingTest(unittest.TestCase):
@@ -84,8 +139,38 @@ class ReadingTest(unittest.TestCase):
         self.assertEqual(sorted(games), ["epic:fn:4fe7:Fortnite", "hoyoplay:nap_global", "riot:league_of_legends.live"])
         self.assertEqual(games["riot:league_of_legends.live"].launch["args"], ["--launch-product=league_of_legends", "--launch-patchline=live"])
         self.assertEqual(games["epic:fn:4fe7:Fortnite"].launch["uri"], "com.epicgames.launcher://apps/fn:4fe7:Fortnite?action=launch&silent=true")
+        self.assertEqual(games["hoyoplay:nap_global"].icon, "C:\\Program Files\\HoYoPlay\\ico\\nap_global.ico")
+        self.assertIsNone(games["riot:league_of_legends.live"].icon)
         gog = fg.gog_games([{"id": "1207658924", "gameName": "Witcher", "exe": "D:\\GOG\\witcher.exe"}, {"id": "x", "gameName": "Bad", "exe": "a.exe"}])
         self.assertEqual([g.title for g in gog], ["Witcher"])
+        self.assertEqual(gog[0].icon, "D:\\GOG\\witcher.exe")             # no icon file: the program's icon
+        folder = Path(self.enterContext(__import__("tempfile").TemporaryDirectory()))
+        (folder / "goggame-1207658924.ico").write_bytes(b"\0\0\1\0")
+        gog = fg.gog_games([{"id": "1207658924", "gameName": "Witcher", "exe": "D:\\GOG\\witcher.exe", "path": str(folder)}])
+        self.assertEqual(gog[0].icon, str(folder / "goggame-1207658924.ico"))
+
+    def test_epic_covers(self):
+        folder = Path(self.enterContext(__import__("tempfile").TemporaryDirectory()))
+        (folder / "cache" / "prod").mkdir(parents=True)
+        (folder / "images").mkdir()
+        tall, wide = "a" * 32, "b" * 32
+        (folder / "images" / f"{wide}.jpg").write_bytes(JPG)
+        (folder / "cache" / "prod" / "catalog-cache.json").write_text(json.dumps({"items": {
+            "4fe7": {"item": {"keyImages": [{"type": "DieselGameBox", "md5": wide}, {"type": "DieselGameBoxTall", "md5": tall}]}},
+            "gone": {"item": {"keyImages": [{"type": "DieselGameBoxTall", "md5": "c" * 32}]}},
+            "odd": {"item": {"keyImages": [{"type": "DieselGameBoxTall", "md5": "../../x"}]}},
+            "bad": "nonsense"}}), encoding="utf-8")
+        covers = fg.epic_covers(folder)
+        self.assertEqual(covers, {"4fe7": folder / "images" / f"{wide}.jpg"})   # the tall one is not cached
+        (folder / "images" / f"{tall}.jpg").write_bytes(JPG)
+        covers = fg.epic_covers(folder)
+        self.assertEqual(covers["4fe7"].name, f"{tall}.jpg")
+        games = fg.registry_games(ENTRIES)
+        fg.add_epic_covers(games, covers)
+        self.assertEqual([g.cover for g in games if g.source == "epic"], [covers["4fe7"]])
+        self.assertEqual(fg.epic_covers(folder / "nothing"), {})
+        (folder / "cache" / "prod" / "catalog-cache.json").write_text("{broken", encoding="utf-8")
+        self.assertEqual(fg.epic_covers(folder), {})
 
     def test_commands_are_checked(self):
         exe = Path(self.enterContext(__import__("tempfile").TemporaryDirectory())) / "RiotClientServices.exe"
@@ -158,6 +243,27 @@ class LibraryTest(LibraryBase):
             api.game_launch(terraria["id"])
         with self.assertRaises(AppError):
             api.games_add_found("steam:1")
+
+    def test_games_without_a_cover_get_their_icon(self):
+        icon = self.dir / "valorant.ico"
+        icon.write_bytes(ico((32, icons.png(32, 32, b"\x10\x20\x30\xff" * 1024))))
+        found = fg.registry_games(ENTRIES)
+        api, _, _ = self.make()
+        with mock.patch.object(fg, "scan", return_value=found):
+            api.games_find()
+        games = {g["title"]: g for g in api.games_add_found([f.key for f in found])["games"]}
+        self.assertIsNone(games["League of Legends"]["cover"])            # no icon known
+        self.assertIsNone(games["Zenless Zone Zero"]["cover"])            # its icon is not on this computer
+
+        # Searching again gives the games added before their icon, once it is there.
+        for f in found:
+            if f.source == "riot":
+                f.icon = f'"{icon}"'
+        with mock.patch.object(fg, "scan", return_value=found):
+            api.games_find()
+        league = {g["title"]: g for g in api.games()["games"]}["League of Legends"]
+        self.assertTrue(league["cover"].endswith(".png"))
+        self.assertEqual((api._pictures.folder / league["cover"]).read_bytes()[:8], icons.PNG_HEAD)
 
 
 if __name__ == "__main__":
