@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+**New**
+
+- Desktop mode (Settings → Desktop): the dashboard's widgets as a panel on the Windows desktop, along the left or right edge of any screen, narrow or wide. It stays behind your windows, has no taskbar button, never takes the focus, and stays when you show the desktop (Win+D). Its links open the page in the main window; it catches up with changes when the mouse comes over it. Quitting TempestHome closes it too
+
+**Fixed**
+
+- "Install more apps…" in the taskbar icon's menu could freeze TempestHome: the window waited for itself while switching the page
+
 ## 1.3.3
 
 **New**

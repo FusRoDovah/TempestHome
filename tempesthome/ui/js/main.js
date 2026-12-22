@@ -1,7 +1,7 @@
 // Frame of TempestHome: first-run setup, navigation, pages by address, theme.
 
 import { call } from './api.js';
-import { fill, h, icon, toast } from './dom.js';
+import { attempt, fill, h, icon, toast } from './dom.js';
 import { applyTheme, clearThemeListeners, onThemeChange } from './theme.js';
 import { setup } from './pages/setup.js';
 import { dashboard } from './pages/dashboard.js';
@@ -24,7 +24,11 @@ import { creator } from './pages/creator.js';
 const PAGES = { dashboard, apps, themes, modules, settings, tasks, calendar, reminders, games, reading, learning, finance, media, editing, creator };
 const TOOLS = [['themes', 'palette', 'Theme Manager'], ['modules', 'tune', 'Manage Modules'], ['settings', 'settings', 'Settings']];
 
-export const app = { boot: null };
+// The desktop panel (Settings → Desktop) is this page with "?desk": only the dashboard's widgets.
+// Its links open the page in the main window.
+const DESK = new URLSearchParams(location.search).has('desk');
+
+export const app = { boot: null, desk: DESK };
 let cleanup = null;
 let turn = 0;
 
@@ -58,12 +62,20 @@ function page() {
 }
 
 export async function show() {
+  if (DESK) {
+    const wanted = location.hash.replace(/^#\/?/, '').split(/[/?]/)[0];
+    if (wanted && wanted !== 'dashboard') {
+      history.replaceState(null, '', '#/dashboard');
+      attempt(() => call('desktop_open', { page: wanted }));
+      if (cleanup) return;
+    }
+  }
   const mine = ++turn;
   if (cleanup) { try { cleanup(); } catch { /* the old page is gone anyway */ } }
   cleanup = null;
   clearThemeListeners();
-  const name = page();
-  navigation(name === 'creator' ? 'themes' : name);
+  const name = DESK ? 'dashboard' : page();
+  if (!DESK) navigation(name === 'creator' ? 'themes' : name);
   const header = document.getElementById('header');
   const main = document.getElementById('main');
   fill(header);
@@ -80,7 +92,7 @@ export async function show() {
     clear() { if (mine === turn) fill(main); },
     onTheme: onThemeChange,
     app,
-    refresh: async () => { app.boot = await call('boot'); window.tempestSettings = app.boot.settings; navigation(page()); },
+    refresh: async () => { app.boot = await call('boot'); window.tempestSettings = app.boot.settings; if (!DESK) navigation(page()); },
   };
   try {
     cleanup = (await PAGES[name](view)) || null;
@@ -105,6 +117,13 @@ async function start() {
   }
   window.tempestSettings = app.boot.settings;
   applyTheme(app.boot.theme, app.boot.settings);
+  if (DESK) {
+    document.body.classList.add('desk');
+    document.getElementById('side').hidden = true;
+    document.getElementById('shell').hidden = false;
+    await show();
+    return;
+  }
   if (!app.boot.settings.setup_done) {
     document.getElementById('setup').hidden = false;
     await setup(document.getElementById('setup'), app, async (boot) => {
@@ -129,5 +148,5 @@ window.tempestNotice = (item) => {
   toast(`${item.title} — ${item.text}`, false, where);
 };
 
-window.addEventListener('hashchange', () => { if (app.boot?.settings.setup_done) show(); });
+window.addEventListener('hashchange', () => { if (app.boot?.settings.setup_done || DESK) show(); });
 start();

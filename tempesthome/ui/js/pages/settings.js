@@ -62,6 +62,7 @@ export async function settings(view) {
   let shared = {};
   let copies = [];
   let about = null;
+  let screens = [];
 
   async function loadShared() { shared = await call('activity').catch(() => ({})); draw(); }
 
@@ -104,6 +105,7 @@ export async function settings(view) {
   }
 
   Promise.all([call('activity'), call('data_copies'), call('about')]).then(([a, c, b]) => { shared = a; copies = c; about = b; if (view.current()) draw(); }).catch(() => {});
+  call('desktop_screens').then((list) => { screens = list; if (view.current()) draw(); }).catch(() => {});
 
   function draw() {
     const s = boot.settings;
@@ -125,6 +127,13 @@ export async function settings(view) {
             if (!await confirmDialog({ title: 'Reset the dashboard?', body: h('p', { class: 'soft' }, 'The default widgets of your modules are placed again. Saved layouts stay.'), confirm: 'Reset' })) return;
             if (await attempt(() => call('layout_apply', { layout: 'default' }))) toast('The dashboard has its default layout again.');
           } }, icon('restart_alt'), 'Reset to default'))),
+      section('Desktop', 'desktop_windows',
+        line('Show the widgets on the desktop', switchButton(s.desktop_mode, '', (v) => set('desktop_mode', v)),
+          'The dashboard’s widgets as a panel along the edge of the screen, behind your windows. It stays when you show the desktop (Win+D), and its links open the page here.'),
+        s.desktop_mode && line('Side', segmented([['left', 'Left'], ['right', 'Right']], s.desktop_side, (v) => set('desktop_side', v), 'Side')),
+        s.desktop_mode && line('Width', segmented([['narrow', 'Narrow'], ['wide', 'Wide']], s.desktop_width, (v) => set('desktop_width', v), 'Width')),
+        s.desktop_mode && screens.length > 1 && line('Screen', h('select', { 'aria-label': 'Screen', onchange: (e) => set('desktop_screen', Number(e.target.value)) },
+          screens.map((x) => h('option', { value: x.index, selected: x.index === s.desktop_screen ? true : null }, x.name))))),
       section('Startup & taskbar', 'rocket_launch',
         line('Keep running in the taskbar when the window is closed', switchButton(s.keep_in_tray, '', (v) => set('keep_in_tray', v)),
           'The TempestHome icon next to the clock opens any installed Tempest app with a right-click.'),

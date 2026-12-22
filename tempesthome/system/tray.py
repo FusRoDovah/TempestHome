@@ -107,6 +107,10 @@ class Tray:
     def show(self) -> None:
         self._run(self._show)
 
+    def open(self, page: str) -> None:
+        """Shows the window at a page (from the desktop panel)."""
+        self._run(lambda: self._show(page))
+
     def _show(self, page: str | None = None) -> None:
         from System.Windows.Forms import FormWindowState
         self._form.Show()

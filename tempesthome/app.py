@@ -7,6 +7,7 @@ import json
 import logging
 import os
 import sys
+import threading
 from logging.handlers import RotatingFileHandler
 from typing import Any
 
@@ -49,6 +50,7 @@ def main() -> None:
 
     from tempesthome.api import Api
     from tempesthome.server import Server
+    from tempesthome.system.desktop import Desktop
 
     window: Any = None
 
@@ -88,17 +90,29 @@ def main() -> None:
         return
 
     server = Server(api, paths.resource("ui"), themes_data_dir(), pictures=paths.data_dir() / "images")
-    tray = Tray(keep_running=lambda: api._settings.get("keep_in_tray"),
-                open_page=lambda page: window.evaluate_js(f"location.hash = '#/{page}'"),
+    def open_page(page: str) -> None:
+        """The tray menu and the desktop panel run this on the window's own thread, where waiting for
+        evaluate_js would wait for itself: so it runs on another one."""
+        threading.Thread(target=lambda: window.evaluate_js(f"location.hash = '#/{page}'"), daemon=True,
+                         name="open page").start()
+
+    tray = Tray(keep_running=lambda: api._settings.get("keep_in_tray"), open_page=open_page,
                 installed=api._apps.installed, launch=api._apps.launch)
     server.start()
 
+    def make_panel() -> Any:
+        return webview.create_window(f"{APP_NAME} Desktop", f"{server.url}?desk#/dashboard", width=360, height=640,
+                                     frameless=True, easy_drag=False, focus=False, shadow=False,
+                                     background_color="#080F11", text_select=False)
+    desk = Desktop(make_panel, api._settings.all)
+
     def theme_changed() -> None:
-        if window is not None:
-            try:
-                window.evaluate_js("window.tempestThemeChanged && window.tempestThemeChanged()")
-            except Exception:  # noqa: BLE001 - the window may be closing
-                log.debug("Theme change not delivered", exc_info=True)
+        for target in (window, desk.window):
+            if target is not None:
+                try:
+                    target.evaluate_js("window.tempestThemeChanged && window.tempestThemeChanged()")
+                except Exception:  # noqa: BLE001 - the window may be closing
+                    log.debug("Theme change not delivered", exc_info=True)
 
     def notice(item: dict) -> None:
         """A due reminder, task or appointment: a Windows notification, and a message in the open window."""
@@ -109,10 +123,12 @@ def main() -> None:
             except Exception:  # noqa: BLE001 - the window may be closing
                 log.debug("Notice not shown in the window", exc_info=True)
 
-    api._start(on_theme=theme_changed, on_notice=notice)
+    api._start(on_theme=theme_changed, on_notice=notice, on_desktop=desk.apply, open_page=tray.open)
     window = webview.create_window(APP_NAME, server.url, width=1400, height=920, min_size=(980, 640),
                                    background_color="#080F11", text_select=True, hidden=hidden)
     window.events.shown += lambda: tray.attach(window.native)
+    window.events.closed += desk.close     # quitting closes the desktop panel too
+    desk.apply()
     single_instance.on_call(tray.show)
     if not os.environ.get("TEMPESTHOME_HOME"):  # a copy with other data is only a test
         try:
