@@ -12,7 +12,27 @@ A module for Unity projects made for VRChat, along the lines of the VRChat Creat
 - **Manage packages** of a project: see which VRChat packages (VPM) it uses and their versions, add, update or remove them, from the official and community package lists the user chooses.
 - **Maybe create projects**: a new avatar or world project from a template, with the right Unity version and the base packages.
 
-To find out first:
-- How far the VCC's own files (its project list and settings) can be read and kept in step, so both programs agree. The VCC must keep working next to it.
-- Whether the `vrc-get` command-line tool (open source) can do the package work, instead of building it again.
-- Which Unity versions VRChat currently requires, and how the Unity Hub is told to open a project.
+What was found out (December 2026):
+
+**The VCC's files.** Everything for the list can be read from plain JSON, without touching what the VCC writes:
+- `%LOCALAPPDATA%\VRChatCreatorCompanion\settings.json`: `userProjects` (the project paths), `preferredUnityEditors`, `userRepos` (the community package lists), `defaultProjectPath`.
+- `%LOCALAPPDATA%\VRChatCreatorCompanion\Repos\*.json`: the VCC's cached package lists (`vrc-official.json`, `vrc-curated.json`, the community ones).
+- In each project: `Packages\vpm-manifest.json` (the VRChat packages and versions; `com.vrchat.avatars` means an avatar project, `com.vrchat.worlds` a world) and `ProjectSettings\ProjectVersion.txt` (the Unity version).
+- `%APPDATA%\UnityHub\projects-v1.json` (last opened, favourite, size) and `%APPDATA%\UnityHub\editors-v2.json` (installed Unity versions and their `Unity.exe`).
+- The VCC also keeps `vcc.liteDb`, a LiteDB database with the collections `projects` (Path, Type, UnityVersion, Favorite, CreatedAt, LastModified) and `unityVersions`. Python has no dependable way to write LiteDB, so Home never writes it itself.
+
+So the list is read-only and cannot upset the VCC. Adding or removing projects goes through `vrc-get`.
+
+**vrc-get.** Can do the package work. Open source (MPL-2.0), one Windows exe, also through `winget install anatawa12.vrc-get`; 1.9.3 when this was written.
+- `install`, `remove`, `upgrade`, `downgrade`, `resolve`, each with `-p <project path>`.
+- JSON output: `info project --json-format 1` (Unity version and packages), `outdated --json-format 1` (updates).
+- `repo add` and `repo remove` for package lists; `repo list` has no JSON, but `settings.json` can be read instead.
+- Works next to the VCC: it uses LiteDB's own lock, and ALCOM (its app) runs beside the VCC. Still better not to change anything while the VCC is open.
+- `vcc project …` and `vcc unity …` are experimental and may be missing from the release exe. It cannot create projects.
+
+**Unity versions and opening a project.**
+- Now: SDK 3.10.x on Unity 2022.3.22f1. A Unity 6 SDK (3.11.0 beta, Unity 6000.0.67f1) has been in open beta since November 2026, with no release date; VRChat still tells creators not to upgrade.
+- Not to be written into Home: each SDK version in `vrc-official.json` names its Unity version (`"unity": "2022.3"`), so the requirement can be read from there and a change noticed.
+- The Unity Hub has no documented command to open a project. Like the VCC, Home finds the `Unity.exe` of the project's version in `editors-v2.json` and runs `Unity.exe -projectPath "<path>"`. Unity's new `unity open <path>` command is still experimental.
+
+Order to build in: the list first (quick, read-only), then packages through `vrc-get` (bundled or asked for). Creating projects is the most work, as neither tool does it: copy a template from `%LOCALAPPDATA%\VRChatCreatorCompanion\VRCTemplates\`, then `vrc-get resolve`.
