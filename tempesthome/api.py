@@ -97,8 +97,7 @@ class Api:
 
     def _start(self, on_theme: Callable[[], None] | None = None,
                on_notice: Callable[[dict], None] | None = None,
-               on_desktop: Callable[[], None] | None = None,
-               open_page: Callable[[str], None] | None = None) -> None:
+               on_desktop: Callable[[], None] | None = None) -> None:
         """Watch the shared theme config, so changes made in any Tempest app show up here at once,
         and announce due reminders, tasks and appointments."""
         def changed(_resolved) -> None:
@@ -109,7 +108,6 @@ class Api:
         self._watcher.start()
         self._notice = on_notice
         self._on_desktop = on_desktop
-        self._open_page = open_page
         if on_notice:
             threading.Thread(target=self._announce, args=(on_notice,), daemon=True, name="notices").start()
 
@@ -175,13 +173,6 @@ class Api:
     # desktop mode --------------------------------------------------------------------------------------
     def desktop_screens(self) -> list[dict[str, Any]]:
         return desktop.screen_names(desktop.monitors())
-
-    def desktop_open(self, page: str) -> None:
-        """A link in the desktop panel: the page opens in the main window."""
-        if not isinstance(page, str) or not page.replace("-", "").isalnum() or len(page) > 40:
-            raise AppError("Unknown page")
-        if getattr(self, "_open_page", None):
-            self._open_page(page)
 
     def set_autostart(self, on: bool) -> bool:
         if not autostart.possible():

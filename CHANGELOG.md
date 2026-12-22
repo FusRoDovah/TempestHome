@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+**Changed**
+
+- Desktop mode now makes the whole of TempestHome the desktop, instead of a panel with the dashboard's widgets: every page, the sidebar, customizing and settings. The window fills the chosen screen up to the taskbar, without a frame or taskbar button, and stays behind all other windows, also when clicked. Show the desktop (Win+D) or click the TempestHome icon next to the clock to get to it; switched off, it is a normal window again. Desktop icons on that screen are covered
+
 ## 1.4.0
 
 **New**

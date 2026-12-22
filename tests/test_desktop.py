@@ -1,4 +1,4 @@
-"""Desktop mode: where the panel goes, its settings, and opening and closing its window."""
+"""Desktop mode: where the window goes, its settings, and switching it on and off."""
 
 from __future__ import annotations
 
@@ -16,14 +16,15 @@ SCREENS = [{"primary": True, "device": "A", "work": (0, 0, 2505, 1440), "size": 
 
 class PlaceTest(unittest.TestCase):
     def test_place(self):
-        self.assertEqual(desktop.place(SCREENS, 0, "right", "narrow", 1.0), (2145, 0, 360, 1440))   # left of a taskbar on the right
-        self.assertEqual(desktop.place(SCREENS, 0, "left", "wide", 1.0), (0, 0, 480, 1440))
-        self.assertEqual(desktop.place(SCREENS, 1, "right", "narrow", 1.5), (2560 + 1920 - 540, 0, 540, 1040))
-        self.assertEqual(desktop.place(SCREENS, 7, "left", "narrow", 1.0), (0, 0, 360, 1440))      # a screen that is gone: the main one
-        self.assertEqual(desktop.place(SCREENS, 0, "left", "odd", 1.0)[2], 360)
-        tiny = [{**SCREENS[0], "work": (0, 0, 300, 600)}]
-        self.assertEqual(desktop.place(tiny, 0, "right", "wide", 2.0), (0, 0, 300, 600))
-        self.assertIsNone(desktop.place([], 0, "right", "narrow", 1.0))
+        self.assertEqual(desktop.place(SCREENS, 0), (0, 0, 2505, 1440))         # up to a taskbar on the right
+        self.assertEqual(desktop.place(SCREENS, 1), (2560, 0, 1920, 1040))
+        self.assertEqual(desktop.place(SCREENS, 7), (0, 0, 2505, 1440))         # a screen that is gone: the main one
+        self.assertIsNone(desktop.place([], 0))
+
+    def test_back_to_a_normal_window(self):
+        self.assertEqual(desktop.centered(SCREENS, 1.0), ((2505 - 1400) // 2, (1440 - 920) // 2, 1400, 920))
+        self.assertEqual(desktop.centered([{**SCREENS[0], "work": (0, 0, 1000, 700)}], 1.5), (0, 0, 1000, 700))
+        self.assertIsNone(desktop.centered([], 1.0))
 
     def test_names(self):
         self.assertEqual([s["name"] for s in desktop.screen_names(SCREENS)], ["Screen 1 (main) · 2560 × 1440", "Screen 2 · 1920 × 1080"])
@@ -35,75 +36,46 @@ class PlaceTest(unittest.TestCase):
         self.assertTrue(all(s["work"][2] > 0 and s["work"][3] > 0 for s in screens))
 
 
-class FakeEvent(list):
-    def __iadd__(self, handler):
-        self.append(handler)
-        return self
-
-    def fire(self):
-        for handler in self:
-            handler()
-
-
-class FakeWindow:
-    def __init__(self):
-        self.events = type("Events", (), {})()
-        self.events.shown, self.events.closed = FakeEvent(), FakeEvent()
-        self.destroyed = False
-
-    def destroy(self):
-        self.destroyed = True
-        self.events.closed.fire()
-
-
 @unittest.skipUnless(sys.platform == "win32", "desktop mode is for Windows")
-class PanelTest(unittest.TestCase):
-    def test_opens_and_closes_with_the_setting(self):
+class SwitchTest(unittest.TestCase):
+    def test_follows_the_setting(self):
         settings = {"desktop_mode": False}
-        made: list[FakeWindow] = []
-        panel = desktop.Desktop(lambda: made.append(FakeWindow()) or made[-1], lambda: settings)
-        panel.apply()
-        self.assertEqual(made, [])
+        form: list = []
+        mode = desktop.Desktop(lambda: form[0] if form else None, lambda: settings)
+        steps: list[str] = []
+        mode._on_ui = lambda work: work()
+        mode._enter, mode._leave, mode._fit = (lambda: steps.append("enter")), (lambda: steps.append("leave")), (lambda: steps.append("fit"))
+        mode._keep_in_place = lambda: None
         settings["desktop_mode"] = True
-        panel.apply()
-        panel.apply()                                   # already open: only moved
-        self.assertEqual(len(made), 1)
-        self.assertIs(panel.window, made[0])
+        mode.apply()
+        self.assertEqual(steps, [])                     # no window yet
+        form.append(object())
+        mode.apply()
+        mode.apply()                                    # already on: only put in place
         settings["desktop_mode"] = False
-        panel.apply()
-        self.assertTrue(made[0].destroyed)
-        self.assertIsNone(panel.window)
+        mode.apply()
+        mode.apply()
+        self.assertEqual(steps, ["enter", "fit", "leave"])
+        self.assertFalse(mode.on)
         settings["desktop_mode"] = True
-        panel.apply()
-        self.assertEqual(len(made), 2)
-        panel.close()                                   # TempestHome quits
-        self.assertTrue(made[1].destroyed)
-        panel.apply()
-        self.assertEqual(len(made), 2)                  # nothing opens while quitting
+        mode.close()                                    # quitting: nothing changes any more
+        mode.apply()
+        self.assertEqual(steps, ["enter", "fit", "leave"])
 
 
 class SettingsTest(LibraryBase):
-    def test_settings_and_calls(self):
+    def test_settings(self):
         api, _, _ = self.make()
         calls: list[str] = []
-        opened: list[str] = []
-        api._on_desktop, api._open_page = (lambda: calls.append("moved")), opened.append
+        api._on_desktop = lambda: calls.append("changed")
         self.assertFalse(api._settings.get("desktop_mode"))
         api.set_setting("desktop_mode", True)
-        api.set_setting("desktop_side", "left")
-        api.set_setting("desktop_width", "wide")
         api.set_setting("desktop_screen", 2)
-        api.set_setting("time_format", "12h")            # other settings leave the panel alone
-        self.assertEqual(len(calls), 4)
-        for key, value in [("desktop_side", "top"), ("desktop_width", 300), ("desktop_screen", 16), ("desktop_screen", -1), ("desktop_mode", "yes")]:
+        api.set_setting("time_format", "12h")            # other settings leave the window alone
+        self.assertEqual(len(calls), 2)
+        for key, value in [("desktop_screen", 16), ("desktop_screen", -1), ("desktop_mode", "yes"), ("desktop_side", "left")]:
             with self.assertRaises(AppError, msg=(key, value)):
                 api.set_setting(key, value)
-        api.desktop_open("tasks")
-        api.desktop_open("tempest-apps")
-        self.assertEqual(opened, ["tasks", "tempest-apps"])
-        for page in ("", "a b", "../x", "x" * 41, None):
-            with self.assertRaises(AppError):
-                api.desktop_open(page)
         self.assertIsInstance(api.desktop_screens(), list)
 
 

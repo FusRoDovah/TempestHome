@@ -27,16 +27,10 @@ export async function dashboard(view) {
   let editing = false;
   let dragged = null;
 
-  const desk = view.app.desk;   // the panel on the desktop: the widgets only, no customizing
   const grid = h('div', { class: 'widget-grid' });
   const tray = h('div');
   const tools = h('div', { class: 'row' });
-  if (desk) {
-    view.header('TempestHome', formatDate(new Date(), settings), h('button', { class: 'btn ghost icon-only', title: 'Open TempestHome',
-      'aria-label': 'Open TempestHome', onclick: () => attempt(() => call('desktop_open', { page: 'dashboard' })) }, icon('open_in_new')));
-  } else {
-    view.header('Personal Dashboard', formatDate(new Date(), settings), tools);
-  }
+  view.header('Personal Dashboard', formatDate(new Date(), settings), tools);
   view.add(tray, grid);
 
   // one timer for every clock on the page
@@ -225,7 +219,7 @@ export async function dashboard(view) {
     let body;
     if (w.hidden) body = none('Hidden. Only shown while you customize.');
     else if (data?.error) body = h('p', { class: 'bad' }, data.error);
-    else body = RENDER[w.kind](data, desk ? { ...w, size: 's' } : w);   // the panel is one narrow column
+    else body = RENDER[w.kind](data, w);
     const plain = w.kind === 'welcome';
     const card = h('section', { class: `card widget size-${w.size}${w.hidden ? ' is-hidden' : ''}${editing ? ' editing' : ''}`, 'aria-label': w.name, 'data-id': w.id },
       editing && editBar(w, index),
@@ -273,12 +267,6 @@ export async function dashboard(view) {
 
   function draw() {
     ticking.length = 0;
-    if (desk) {
-      const shown = state.widgets.filter((w) => !w.hidden);
-      fill(grid, shown.length ? shown.map((w) => frame(w, state.widgets.indexOf(w)))
-        : h('div', { class: 'muted-box soft empty' }, h('p', {}, 'No widgets on the dashboard. Add some in TempestHome with “Customize”.')));
-      return;
-    }
     fill(tools,
       editing && h('a', { class: 'btn', href: '#/modules' }, icon('tune'), 'Modules'),
       h('button', { class: `btn${editing ? ' primary' : ''}`, onclick: () => { editing = !editing; draw(); } },
@@ -293,9 +281,5 @@ export async function dashboard(view) {
   draw();
   // planner changes from notifications or other pages show up when coming back; refresh once a minute
   const refresh = setInterval(() => { if (!editing && !document.querySelector('dialog[open], .dialog')) reload(); }, 60000);
-  // the desktop panel also catches up when the mouse comes over it, as changes are made in the main window
-  let fresh = Date.now();
-  const hover = () => { if (Date.now() - fresh > 5000) { fresh = Date.now(); reload(); } };
-  if (desk) document.addEventListener('mouseenter', hover);
-  return () => { clearInterval(timer); clearInterval(refresh); document.removeEventListener('mouseenter', hover); };
+  return () => { clearInterval(timer); clearInterval(refresh); };
 }

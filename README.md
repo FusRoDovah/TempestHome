@@ -46,7 +46,7 @@ A release is made by a tag: raise `__version__` in `tempesthome/__init__.py`, de
 | Theme Manager | Theme modes (global with overrides, global, individual), the theme for each app, the theme library, import, export and favorites. |
 | Theme Creator | Make or change themes: all 19 colors with opacity, light or dark, roundness, border width, fonts and background art. Live preview for Home and an approximate one for each app, contrast checks with suggested fixes, presets, saved palettes, undo and redo, and earlier saved versions. Built-in themes are never changed; editing one makes a copy. **From Stitch** starts a theme from a design exported from Google Stitch (its `code.html` or ZIP): colors, fonts, corners and the animated background art are read from the file, which is never run, and nothing is sent anywhere. The art is rebuilt with only the drawing elements and animations a Tempest theme allows. |
 | Modules | Switch parts of Home on and off and reorder them. Switching off hides a module; its data stays. |
-| Desktop | **Settings → Desktop** puts the dashboard's widgets on the desktop: a panel along the left or right edge of a screen, behind your windows, without a taskbar button. Show the desktop (Win+D) to see it. Its links open the page in the main window. |
+| Desktop | **Settings → Desktop** makes the whole of TempestHome the desktop: it fills a screen up to the taskbar, behind all your windows, without a frame or taskbar button. Show the desktop (Win+D) or click the TempestHome icon next to the clock to get to it. |
 | Taskbar | Tray icon. Its right-click menu opens any installed Tempest app, opens Home or quits. Closing the window keeps Home in the tray (can be turned off). |
 
 ## Privacy
@@ -92,7 +92,7 @@ tempesthome/
   core/             paths, errors, module list, app catalog
   services/         settings, modules, apps, installer, themes
   storage/          SQLite database and migrations
-  system/           tray, single instance, start with Windows, the desktop panel
+  system/           tray, single instance, start with Windows, desktop mode
   ui/               HTML, CSS, JS, bundled icon font
 tests/              backend tests (no network: GitHub is faked)
 UI/                 Stitch reference screens

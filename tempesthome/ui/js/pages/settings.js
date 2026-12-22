@@ -128,10 +128,8 @@ export async function settings(view) {
             if (await attempt(() => call('layout_apply', { layout: 'default' }))) toast('The dashboard has its default layout again.');
           } }, icon('restart_alt'), 'Reset to default'))),
       section('Desktop', 'desktop_windows',
-        line('Show the widgets on the desktop', switchButton(s.desktop_mode, '', (v) => set('desktop_mode', v)),
-          'The dashboard’s widgets as a panel along the edge of the screen, behind your windows. It stays when you show the desktop (Win+D), and its links open the page here.'),
-        s.desktop_mode && line('Side', segmented([['left', 'Left'], ['right', 'Right']], s.desktop_side, (v) => set('desktop_side', v), 'Side')),
-        s.desktop_mode && line('Width', segmented([['narrow', 'Narrow'], ['wide', 'Wide']], s.desktop_width, (v) => set('desktop_width', v), 'Width')),
+        line('TempestHome as the desktop', switchButton(s.desktop_mode, '', (v) => set('desktop_mode', v)),
+          'TempestHome fills the screen behind all your windows, without a frame or taskbar button. Show the desktop (Win+D) or click the TempestHome icon next to the clock to get to it. Desktop icons on that screen are covered.'),
         s.desktop_mode && screens.length > 1 && line('Screen', h('select', { 'aria-label': 'Screen', onchange: (e) => set('desktop_screen', Number(e.target.value)) },
           screens.map((x) => h('option', { value: x.index, selected: x.index === s.desktop_screen ? true : null }, x.name))))),
       section('Startup & taskbar', 'rocket_launch',

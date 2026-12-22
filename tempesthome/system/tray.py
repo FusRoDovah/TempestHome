@@ -21,11 +21,12 @@ HEAD, TEXT = 63, 255
 
 class Tray:
     def __init__(self, keep_running: Callable[[], bool], open_page: Callable[[str], None],
-                 installed: Callable[[], list[dict]], launch: Callable[[str], None]) -> None:
+                 installed: Callable[[], list[dict]], launch: Callable[[str], None], desktop: Any = None) -> None:
         self._keep_running = keep_running
         self._open_page = open_page
         self._installed = installed
         self._launch = launch
+        self._desktop = desktop            # system/desktop.py: while TempestHome is the desktop, opening it shows the desktop
         self._form: Any = None
         self._icon: Any = None
         self._menu: Any = None
@@ -107,12 +108,14 @@ class Tray:
     def show(self) -> None:
         self._run(self._show)
 
-    def open(self, page: str) -> None:
-        """Shows the window at a page (from the desktop panel)."""
-        self._run(lambda: self._show(page))
-
     def _show(self, page: str | None = None) -> None:
         from System.Windows.Forms import FormWindowState
+        if self._desktop is not None and self._desktop.on:
+            self._form.Show()
+            self._desktop.reveal()
+            if page:
+                self._open_page(page)
+            return
         self._form.Show()
         if self._form.WindowState == FormWindowState.Minimized:
             self._form.WindowState = FormWindowState.Normal

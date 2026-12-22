@@ -31,9 +31,7 @@ DEFAULTS: dict[str, Any] = {
     "share_tempestwatch": True,
     "calendar_releases": True,            # releases shared by TempestWatch in the calendar
     "imported_themes": [],                # ids of themes imported here, for the "Imported" list
-    "desktop_mode": False,                # the dashboard's widgets as a panel on the desktop (system/desktop.py)
-    "desktop_side": "right",
-    "desktop_width": "narrow",
+    "desktop_mode": False,                # the whole window as the Windows desktop (system/desktop.py)
     "desktop_screen": 0,                  # 0 = the main screen
 }
 CHOICES: dict[str, tuple[Any, ...]] = {
@@ -43,8 +41,6 @@ CHOICES: dict[str, tuple[Any, ...]] = {
     "start_page": ("dashboard", "tasks", "calendar", "reminders", "apps", "themes",
                    "finance", "learning", "media", "reading", "games", "editing"),
     "event_lead": (0, 5, 10, 15, 30, 60),
-    "desktop_side": ("right", "left"),
-    "desktop_width": ("narrow", "wide"),
     "currency": ("EUR", "USD", "GBP", "CHF", "JPY", "CAD", "AUD", "SEK", "NOK", "DKK", "PLN", "CZK"),
 }
 RANGES: dict[str, tuple[int, int]] = {"reading_goal": (0, 1000), "desktop_screen": (0, 15)}
