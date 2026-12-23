@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+**New**
+
+- VRChat Projects module (off at first, switch it on in Manage Modules): the avatar and world projects of the VRChat
+  Creator Companion, with their Unity version, VRChat SDK, packages and when they were last opened. Projects on a Unity
+  version VRChat no longer accepts, or with an older SDK, are marked; what VRChat needs is read from the VCC's own
+  package list. **Open** starts a project in its own Unity version, and refuses when that version is not installed or
+  the project is already open. Also as the “Recent VRChat projects” widget. Read only: nothing the VCC or the Unity Hub
+  writes is changed
+
 ## 1.5.0
 
 **New**

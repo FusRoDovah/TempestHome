@@ -3,7 +3,7 @@
 
 import { call } from '../api.js';
 import { attempt, confirmDialog, field, fill, formDialog, h, icon, inputOf, select, toast } from '../dom.js';
-import { formatDate, formatTime, greeting, relativeDay, shortDate, timeOf, today } from '../format.js';
+import { formatDate, formatTime, greeting, isoDay, relativeDay, shortDate, timeOf, today } from '../format.js';
 import { APP_NAMES, ITEM_ICON, KIND_ICON, hours, money, openShortcut, progressBar } from '../library.js';
 import { priorityChip } from '../planner.js';
 
@@ -11,10 +11,11 @@ const SYMBOL = {
   welcome: 'waving_hand', clock: 'schedule', activity: 'history', theme: 'palette', 'tempest-apps': 'apps', shortcuts: 'bolt',
   today: 'today', priorities: 'priority_high', agenda: 'event', reminders: 'notifications', week: 'date_range',
   finance: 'account_balance_wallet', learning: 'school', reading: 'auto_stories', 'continue-reading': 'menu_book', games: 'sports_esports', media: 'play_circle', editing: 'handyman',
+  'vrchat-projects': 'view_in_ar',
 };
 const PAGE = {
   theme: 'themes', 'tempest-apps': 'apps', shortcuts: 'apps', today: 'tasks', priorities: 'tasks', agenda: 'calendar', reminders: 'reminders',
-  week: 'calendar', finance: 'finance', learning: 'learning', reading: 'reading', 'continue-reading': 'reading', games: 'games', media: 'media', editing: 'editing',
+  week: 'calendar', finance: 'finance', learning: 'learning', reading: 'reading', 'continue-reading': 'reading', games: 'games', media: 'media', editing: 'editing', 'vrchat-projects': 'vrchat',
 };
 const SIZE_NAME = { s: 'Small', m: 'Medium', l: 'Wide' };
 const MODE_NAME = { 'global-with-overrides': 'Global with overrides', global: 'Global', individual: 'Individual' };
@@ -179,6 +180,20 @@ export async function dashboard(view) {
       const apps = Object.keys(d.apps);
       return h('div', { class: 'stack' }, d.items.length ? h('div', { class: 'stack activity' }, d.items.map((i) => itemRow(i, APP_NAMES[i.app]))) : sharedNote(apps),
         h('p', { class: 'mono faint' }, `${d.shortcuts} media shortcut${d.shortcuts === 1 ? '' : 's'}`));
+    },
+    'vrchat-projects'(d) {
+      if (!d.vcc) return none('The VRChat Creator Companion was not found on this computer.');
+      if (!d.projects.length) return none('The Creator Companion has no projects yet.');
+      const kind = { avatar: 'person', world: 'public' };
+      return h('div', { class: 'stack activity' }, d.projects.map((p) => h('div', { class: 'activity-row' }, icon(kind[p.kind] ?? 'deployed_code'),
+        h('div', { class: 'grow-col' }, h('div', { class: 'clip', title: p.path }, p.name),
+          h('div', { class: 'mono faint clip' }, [p.unity && `Unity ${p.unity}${p.unity_ok ? '' : ' (old)'}`, p.open ? 'open in Unity'
+            : p.last_opened && relativeDay(isoDay(new Date(p.last_opened)), settings)].filter(Boolean).join(' · '))),
+        h('button', { type: 'button', class: 'btn ghost icon-only', disabled: !p.editor || p.open,
+          title: p.open ? 'Already open in Unity' : p.editor ? `Open in Unity ${p.unity}` : `Unity ${p.unity} is not installed`, 'aria-label': `Open ${p.name} in Unity`,
+          onclick: () => attempt(async () => { await call('vrchat_open', { path: p.path }); toast(`${p.name} is opening in Unity ${p.unity}.`); reload(); }) },
+        icon('play_arrow')))),
+      d.total > d.projects.length && h('a', { class: 'mono faint', href: '#/vrchat' }, `All ${d.total} projects`));
     },
     editing(d) {
       return h('div', { class: 'stack' }, d.items.length ? h('div', { class: 'stack activity' }, d.items.map((i) => itemRow(i, null)))

@@ -504,3 +504,14 @@ textarea.code { font-family: var(--t-font-mono); font-size: 12px; line-height: 1
 .found-game:hover { background: var(--t-surface-low); }
 .found-game input { flex: none; accent-color: var(--t-primary, currentColor); }
 .found-game .mono { flex: none; font-size: 12px; }
+
+/* VRChat projects */
+.project-row { display: grid; grid-template-columns: 36px 1fr auto; gap: 14px; align-items: start; }
+.project-row + .project-row { border-top: 1px solid rgb(var(--t-outline-rgb) / 0.22); padding-top: 14px; margin-top: 14px; }
+.project-icon { display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--t-radius-md); background: rgb(var(--t-primary-rgb) / 0.12); color: var(--t-primary); }
+.project-icon.bad { background: rgb(var(--t-outline-rgb) / 0.15); color: var(--t-danger); }
+.project-main { gap: 4px; }
+.project-main .icon.filled { color: var(--t-warning); font-size: 16px; }
+.project-side { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.project-packages { display: flex; flex-direction: column; gap: 2px; padding: 8px 12px; margin-top: 4px; border-radius: var(--t-radius-md); background: var(--t-surface-low); max-width: 520px; }
+@media (max-width: 640px) { .project-row { grid-template-columns: 36px 1fr; } .project-side { grid-column: 2; flex-direction: row; align-items: center; justify-content: space-between; } }

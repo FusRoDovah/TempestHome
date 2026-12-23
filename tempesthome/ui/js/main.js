@@ -19,9 +19,10 @@ import { finance } from './pages/finance.js';
 import { media } from './pages/media.js';
 import { editing } from './pages/editing.js';
 import { creator } from './pages/creator.js';
+import { vrchat } from './pages/vrchat.js';
 
 // A page gets a "view" to draw itself into and may return a function that cleans up.
-const PAGES = { dashboard, apps, themes, modules, settings, tasks, calendar, reminders, games, reading, learning, finance, media, editing, creator };
+const PAGES = { dashboard, apps, themes, modules, settings, tasks, calendar, reminders, games, reading, learning, finance, media, editing, creator, vrchat };
 const TOOLS = [['themes', 'palette', 'Theme Manager'], ['modules', 'tune', 'Manage Modules'], ['settings', 'settings', 'Settings']];
 
 export const app = { boot: null };

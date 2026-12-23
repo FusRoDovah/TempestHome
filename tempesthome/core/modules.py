@@ -105,6 +105,10 @@ MODULES: tuple[Module, ...] = (
            available=True, default_on=False, permissions=("read:tempestedit", "launch:files"),
            widgets=(Widget("editing", "Recent file work", ("s", "m"), "s", True, (COUNT(5),)),),
            nav=(("editing", "Editing"),), storage=("shortcuts",)),
+    Module("vrchat", "VRChat Projects", "Your VRChat avatar and world projects from the Creator Companion, opened in the right Unity version.",
+           "view_in_ar", available=True, default_on=False, permissions=("read:vrchat-creator-companion", "read:unity-hub", "launch:unity"),
+           widgets=(Widget("vrchat-projects", "Recent VRChat projects", ("s", "m", "l"), "m", True, (COUNT(5),)),),
+           nav=(("vrchat", "VRChat Projects"),)),
 )
 
 BY_ID = {m.id: m for m in MODULES}

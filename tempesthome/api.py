@@ -35,6 +35,7 @@ from tempesthome.services.modules import Modules
 from tempesthome.services.planner import Planner
 from tempesthome.services.settings import Settings
 from tempesthome.services.themes import Themes
+from tempesthome.services.vrchat import VRChatProjects
 from tempesthome.services.widgets import Widgets
 from tempesthome.storage.database import Database
 from tempesthome.system import autostart, desktop
@@ -65,7 +66,8 @@ class Api:
                  themes: Themes | None = None,
                  installer: Installer | None = None,
                  choose_folder: Callable[[], str | None] | None = None,
-                 launcher: Launcher | None = None) -> None:
+                 launcher: Launcher | None = None,
+                 vrchat: VRChatProjects | None = None) -> None:
         self._folder = folder
         self._db = Database(folder / "home.db")
         self._settings = Settings(self._db)
@@ -75,6 +77,7 @@ class Api:
         self._games = Games(self._db)
         self._reading = Reading(self._db)
         self._learning = Learning(self._db)
+        self._vrchat = vrchat or VRChatProjects()
         self._finance = Finance(self._db)
         self._shortcuts = Shortcuts(self._db)
         self._widgets = Widgets(self._db)
@@ -397,6 +400,11 @@ class Api:
             items = sorted(({**i, "app": a} for a, s in shared.items() if s.get("shared") for i in s["items"]), key=lambda i: i["at"], reverse=True)
             return {"items": items[:count], "apps": {a: {k: s[k] for k in ("enabled", "installed", "shared")} for a, s in shared.items()},
                     "shortcuts": len(self._shortcuts.list("media"))}
+        if kind == "vrchat-projects":
+            state = self._vrchat.state()
+            return {"vcc": state["vcc"], "requirement": state["requirement"], "total": len(state["projects"]),
+                    "projects": [{k: p[k] for k in ("path", "name", "kind", "unity", "unity_ok", "editor", "last_opened", "open")}
+                                 for p in state["projects"] if p["exists"]][:count]}
         if kind == "editing":
             shared = self.activity(["tempestedit"])["tempestedit"]
             return {"items": shared["items"][:count], "enabled": shared["enabled"], "installed": shared["installed"],
@@ -617,6 +625,18 @@ class Api:
     def open_link(self, url: str) -> None:
         """Opens a saved web address (course, resource) in the user's browser."""
         self._launcher.open("link", url)
+
+    # VRChat projects --------------------------------------------------------------------------------
+    def vrchat(self) -> dict[str, Any]:
+        return self._vrchat.state()
+
+    def vrchat_open(self, path: str) -> dict[str, Any]:
+        """Opens a project of the Creator Companion's list in its own Unity version."""
+        self._launcher.run(self._vrchat.open_command(path), None)
+        return self._vrchat.state()
+
+    def vrchat_folder(self, path: str) -> None:
+        self._launcher.open("folder", self._vrchat.find(path)["path"])
 
     # what other Tempest apps share ---------------------------------------------------------------------
     def _shared(self, app: str) -> dict[str, Any]:
