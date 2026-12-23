@@ -1,4 +1,4 @@
 """TempestHome: the optional personal hub of the Tempest apps."""
 
 APP_NAME = "TempestHome"
-__version__ = "1.5.0"
+__version__ = "1.6.0"
