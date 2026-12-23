@@ -142,6 +142,14 @@ class Installer:
         except (urllib.error.URLError, TimeoutError, OSError) as problem:
             raise OfflineError("GitHub could not be reached. Check the internet connection.") from problem
 
+    def fetch_json(self, url: str) -> object:
+        """A GitHub API answer, for other tools Home downloads from GitHub (vrc-get)."""
+        return self._get_json(url)
+
+    def download(self, release: Release, job: Job | None = None) -> Path:
+        """Downloads a release file into the downloads folder, checked against GitHub's size and SHA-256."""
+        return self._download(release, job or Job(release.app_id))
+
     def latest(self, app_id: str, fresh: bool = False) -> Release | None:
         """The newest stable release with a Windows zip; a pre-release only if there is no stable one."""
         app = self._app(app_id)

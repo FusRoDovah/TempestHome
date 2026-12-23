@@ -30,6 +30,9 @@ LARGEST_FILE = 8 * 1024 * 1024
 VERSION = re.compile(r"^\s*m_EditorVersion:\s*(\S+)\s*$", re.M)
 SEMVER = re.compile(r"^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.\-]+))?(?:\+.*)?$")
 SDK_KINDS = {"com.vrchat.avatars": "avatar", "com.vrchat.worlds": "world"}
+PACKAGE_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._\-]{0,199}$")
+OFFICIAL = ("vrc-official.json", "Official", "official")
+CURATED = ("vrc-curated.json", "Curated", "curated")
 
 
 def vcc_dir() -> Path:
@@ -250,6 +253,91 @@ class VRChatProjects:
         if not project["exists"]:
             raise AppError(f"The folder of “{project['name']}” could not be found. It may have been moved or deleted.")
         return project
+
+    # packages ------------------------------------------------------------------------------------------
+    def packages(self, path: str) -> dict[str, Any]:
+        """The VRChat packages of a project: the ones it asks for ("direct") and the ones they need, with
+        what needs each. From vpm-manifest.json and each package's package.json; vrc-get is not needed."""
+        project = self.find(path)
+        root = Path(project["path"]) / "Packages"
+        manifest = _json(root / "vpm-manifest.json")
+        manifest = manifest if isinstance(manifest, dict) else {}
+        direct = manifest.get("dependencies") if isinstance(manifest.get("dependencies"), dict) else {}
+        locked = manifest.get("locked") if isinstance(manifest.get("locked"), dict) else {}
+        names = list(dict.fromkeys([*locked, *direct]))
+        needed_by: dict[str, list[str]] = {n: [] for n in names}
+        for name in names:
+            deps = (locked.get(name) or {}).get("dependencies") if isinstance(locked.get(name), dict) else None
+            for dep in deps if isinstance(deps, dict) else []:
+                if dep in needed_by and name not in needed_by[dep]:
+                    needed_by[dep].append(name)
+        out = []
+        for name in names:
+            info = _json(root / name / "package.json") if PACKAGE_NAME.match(name) else None
+            info = info if isinstance(info, dict) else {}
+            entry = locked.get(name) if isinstance(locked.get(name), dict) else direct.get(name) if isinstance(direct.get(name), dict) else {}
+            out.append({"name": name, "display": str(info.get("displayName") or name)[:120],
+                        "description": str(info.get("description") or "")[:400],
+                        "version": str(entry.get("version") or info.get("version") or ""),
+                        "direct": name in direct, "needed_by": sorted(needed_by[name]),
+                        "missing": not (root / name).is_dir()})
+        out.sort(key=lambda p: (not p["direct"], p["display"].lower()))
+        return {"project": project, "packages": out}
+
+    def repos(self) -> list[dict[str, Any]]:
+        """The package lists vrc-get and the VCC use: VRChat's official and curated ones, then the user's."""
+        out = []
+        for file, name, kind in (OFFICIAL, CURATED):
+            data = _json(self._vcc / "Repos" / file)
+            repo = data.get("repo") if isinstance(data, dict) and isinstance(data.get("repo"), dict) else {}
+            out.append({"id": str(repo.get("id") or kind), "name": name, "url": str(repo.get("url") or ""), "kind": kind,
+                        "file": str(self._vcc / "Repos" / file)})
+        for item in (self._settings() or {}).get("userRepos") or []:
+            if isinstance(item, dict) and isinstance(item.get("url"), str):
+                out.append({"id": str(item.get("id") or item["url"]), "name": str(item.get("name") or item["url"])[:120],
+                            "url": item["url"], "kind": "user", "file": str(item.get("localPath") or "")})
+        for repo in out:
+            data = _json(Path(repo["file"])) if repo["file"] else None
+            data = data.get("repo") if isinstance(data, dict) and isinstance(data.get("repo"), dict) else data
+            packages = data.get("packages") if isinstance(data, dict) else None
+            repo["packages"] = packages if isinstance(packages, dict) else {}
+        return out
+
+    def catalog(self) -> list[dict[str, Any]]:
+        """Every package of the cached lists, in its newest released version."""
+        best: dict[str, tuple[tuple, dict]] = {}
+        for repo in self.repos():
+            for name, pkg in repo["packages"].items():
+                versions = pkg.get("versions") if isinstance(pkg, dict) else None
+                if not isinstance(name, str) or not PACKAGE_NAME.match(name) or not isinstance(versions, dict):
+                    continue
+                for version, info in versions.items():
+                    key = _semver(version)
+                    if key is None or key[3] == 0 or not isinstance(info, dict):
+                        continue
+                    if name not in best or key > best[name][0]:
+                        author = info.get("author")
+                        best[name] = (key, {"name": name, "version": version, "repo": repo["name"],
+                                            "display": str(info.get("displayName") or name)[:120],
+                                            "description": str(info.get("description") or "")[:400],
+                                            "author": str(author.get("name") if isinstance(author, dict) else author or "")[:80],
+                                            "unity": str(info.get("unity") or "")})
+        return sorted((v for _, v in best.values()), key=lambda p: p["display"].lower())
+
+    def change_target(self, path: str) -> dict[str, Any]:
+        """A project vrc-get may change now."""
+        project = self.find(path)
+        if project["open"]:
+            raise AppError(f"Close “{project['name']}” in Unity first. Unity keeps package files in use while it is open.")
+        if not (Path(project["path"]) / "Packages" / "vpm-manifest.json").is_file():
+            raise AppError(f"“{project['name']}” has no VRChat packages (Packages\\vpm-manifest.json is missing).")
+        return project
+
+    @staticmethod
+    def package_name(name: Any) -> str:
+        if not isinstance(name, str) or not PACKAGE_NAME.match(name):
+            raise AppError("That is not a package name")
+        return name
 
     def open_command(self, path: str) -> list[str]:
         """How to open a project in its own Unity version."""

@@ -10,6 +10,11 @@
   package list. **Open** starts a project in its own Unity version, and refuses when that version is not installed or
   the project is already open. Also as the “Recent VRChat projects” widget. Read only: nothing the VCC or the Unity Hub
   writes is changed
+- Packages of a VRChat project: see what a project uses and what needs what, check for updates, update one or all,
+  add packages from your package lists and remove ones nothing else needs. **Package lists** adds and removes community
+  lists, shared with the Creator Companion. The changes are made by vrc-get: **Download vrc-get** fetches it from GitHub
+  and checks it against GitHub's checksum (a vrc-get you installed yourself is used instead). Changes are refused while
+  the Creator Companion, ALCOM or the project in Unity is open, and Home refuses to remove a package another one needs
 
 ## 1.5.0
 

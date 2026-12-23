@@ -36,6 +36,7 @@ from tempesthome.services.planner import Planner
 from tempesthome.services.settings import Settings
 from tempesthome.services.themes import Themes
 from tempesthome.services.vrchat import VRChatProjects
+from tempesthome.services.vrcget import VrcGet
 from tempesthome.services.widgets import Widgets
 from tempesthome.storage.database import Database
 from tempesthome.system import autostart, desktop
@@ -67,7 +68,8 @@ class Api:
                  installer: Installer | None = None,
                  choose_folder: Callable[[], str | None] | None = None,
                  launcher: Launcher | None = None,
-                 vrchat: VRChatProjects | None = None) -> None:
+                 vrchat: VRChatProjects | None = None,
+                 vrcget: VrcGet | None = None) -> None:
         self._folder = folder
         self._db = Database(folder / "home.db")
         self._settings = Settings(self._db)
@@ -89,6 +91,7 @@ class Api:
         self._choose_folder = choose_folder
         self._themes = themes or Themes()
         self._installer = installer or Installer(folder, self._installed)
+        self._vrcget = vrcget or VrcGet(self._installer)
         self._choose_file = choose_file
         self._save_file = save_file
         self._theme_stamp = 0
@@ -628,15 +631,91 @@ class Api:
 
     # VRChat projects --------------------------------------------------------------------------------
     def vrchat(self) -> dict[str, Any]:
-        return self._vrchat.state()
+        return {**self._vrchat.state(), "tool": self._vrcget.status()}
 
     def vrchat_open(self, path: str) -> dict[str, Any]:
         """Opens a project of the Creator Companion's list in its own Unity version."""
         self._launcher.run(self._vrchat.open_command(path), None)
-        return self._vrchat.state()
+        return self.vrchat()
 
     def vrchat_folder(self, path: str) -> None:
         self._launcher.open("folder", self._vrchat.find(path)["path"])
+
+    def vrchat_packages(self, path: str) -> dict[str, Any]:
+        """A project's packages, read from its files. `updates` only after vrchat_outdated."""
+        return {**self._vrchat.packages(path), "tool": self._vrcget.status()}
+
+    def vrchat_outdated(self, path: str) -> dict[str, Any]:
+        """Asks vrc-get which packages have newer versions. vrc-get first refreshes the package lists online."""
+        project = self._vrchat.find(path)
+        out = self._vrcget.call(["outdated", "--json-format", "1", "-p", project["path"]], change=False)
+        try:
+            items = json.loads(out)
+        except ValueError as problem:
+            raise AppError("vrc-get gave an answer TempestHome does not understand. Is it up to date?") from problem
+        updates = {i["package_name"]: i["newer_version"] for i in items if isinstance(i, dict)
+                   and isinstance(i.get("package_name"), str) and isinstance(i.get("newer_version"), str)} if isinstance(items, list) else {}
+        return {**self.vrchat_packages(path), "updates": updates}
+
+    def vrchat_catalog(self) -> list[dict]:
+        return self._vrchat.catalog()
+
+    def vrchat_install(self, path: str, package: str) -> dict[str, Any]:
+        """Adds a package in its newest version that fits the project; vrc-get adds what it needs too."""
+        project = self._vrchat.change_target(path)
+        self._vrcget.call(["install", "-y", "-p", project["path"], self._vrchat.package_name(package)])
+        return self.vrchat_packages(path)
+
+    def vrchat_upgrade(self, path: str, package: str | None = None) -> dict[str, Any]:
+        """Updates one package, or all of them when none is named."""
+        project = self._vrchat.change_target(path)
+        named = [self._vrchat.package_name(package)] if package else []
+        self._vrcget.call(["upgrade", "-y", "-p", project["path"], *named])
+        return self.vrchat_packages(path)
+
+    def vrchat_remove(self, path: str, package: str) -> dict[str, Any]:
+        """Removes a package the project asks for. vrc-get would also remove one others need, so Home checks first."""
+        project = self._vrchat.change_target(path)
+        name = self._vrchat.package_name(package)
+        current = next((p for p in self._vrchat.packages(path)["packages"] if p["name"] == name), None)
+        if current is None:
+            raise AppError("This package is not in the project")
+        if current["needed_by"]:
+            names = {p["name"]: p["display"] for p in self._vrchat.packages(path)["packages"]}
+            raise AppError(f"{current['display']} is needed by {', '.join(names.get(n, n) for n in current['needed_by'])}. Remove those first.")
+        if not current["direct"]:
+            raise AppError(f"{current['display']} was added because another package needed it, and goes away with it.")
+        self._vrcget.call(["remove", "-y", "-p", project["path"], name])
+        return self.vrchat_packages(path)
+
+    def vrchat_repos(self) -> list[dict]:
+        return [{k: r[k] for k in ("id", "name", "url", "kind")} | {"packages": len(r["packages"])} for r in self._vrchat.repos()]
+
+    def vrchat_repo_add(self, url: str) -> list[dict]:
+        url = url.strip() if isinstance(url, str) else ""
+        if not url.lower().startswith("https://") or any(c.isspace() for c in url) or len(url) > 2000:
+            raise AppError("A package list's address starts with https://")
+        if any(r["url"].rstrip("/").lower() == url.rstrip("/").lower() for r in self._vrchat.repos()):
+            raise AppError("This package list is already added")
+        self._vrcget.call(["repo", "add", url])
+        return self.vrchat_repos()
+
+    def vrchat_repo_remove(self, repo: str) -> list[dict]:
+        found = next((r for r in self._vrchat.repos() if r["kind"] == "user" and r["id"] == repo), None)
+        if found is None:
+            raise AppError("Only package lists you added can be removed")
+        self._vrcget.call(["repo", "remove", "--url", found["url"]])
+        return self.vrchat_repos()
+
+    def vrcget_check(self) -> dict[str, Any]:
+        """Looks on GitHub for the newest vrc-get."""
+        return self._vrcget.check()
+
+    def vrcget_download(self) -> dict[str, Any]:
+        return self._vrcget.download()
+
+    def vrcget_remove(self) -> dict[str, Any]:
+        return self._vrcget.remove()
 
     # what other Tempest apps share ---------------------------------------------------------------------
     def _shared(self, app: str) -> dict[str, Any]:
