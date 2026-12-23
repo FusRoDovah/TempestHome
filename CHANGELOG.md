@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.5.0
+
+**New**
+
+- “Continue reading” widget (Reading): the books you are reading in TempestRead, with their progress, and followed titles
+  with new chapters. The play button continues a book in TempestRead. Needs TempestRead 0.3.0, which shares this; switch
+  it off in Settings → Integrations
+
+**Changed**
+
+- The Theme Manager knows that TempestRead shows every part of a theme: colours, shape, fonts, background art, its
+  animation and translucency (tempest-themes 0.2.7)
+
 ## 1.4.1
 
 **Changed**

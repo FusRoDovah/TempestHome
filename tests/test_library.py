@@ -252,6 +252,25 @@ class ActivityTest(LibraryBase):
         self.assertEqual(api.activity(["tempestplayer"])["tempestplayer"]["items"], [])
 
 
+    def test_continue_reading_widget(self):
+        api, started, _ = self.make()
+        api.finish_setup(["reading"], "default", "iso", "24h")
+        book = self.file("Storm v2.epub")
+        self.write("tempestread", {"activityFile": 1, "app": "tempestread", "updatedAt": "2026-12-23T09:00:00Z", "items": [
+            {"kind": "book", "title": "Storm", "subtitle": "Volume 2 · Light novel", "progress": 0.4, "at": "2026-12-23T08:00:00Z", "path": book},
+            {"kind": "book", "title": "Storm Lord", "subtitle": "3 new chapters", "progress": None, "at": "2026-12-22T08:00:00Z"}]})
+        d = api.dashboard()
+        widget = next(w for w in d["widgets"] if w["kind"] == "continue-reading")
+        data = d["data"][widget["id"]]
+        self.assertTrue(data["shared"] and data["enabled"])
+        self.assertEqual([i["title"] for i in data["items"]], ["Storm", "Storm Lord"])
+        api.activity_open("tempestread", book)
+        self.assertEqual(started.calls[-1], (None, book))  # TempestRead is not installed here: the usual program
+        api.widget_update(widget["id"], config={"count": 3})
+        api.set_setting("share_tempestread", False)
+        d = api.dashboard()
+        self.assertEqual(d["data"][widget["id"]], {"items": [], "enabled": False, "installed": False, "shared": False})
+
     def test_releases_for_the_calendar(self):
         api, _, _ = self.make()
         self.write("tempestwatch", {"activityFile": 1, "app": "tempestwatch", "items": [], "releases": [

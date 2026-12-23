@@ -383,6 +383,10 @@ class Api:
             state = self.reading()
             return {"goal": state["goal"], "stats": state["stats"], "year": state["year"],
                     "books": [b for b in state["books"] if b["status"] == "reading"][:3]}
+        if kind == "continue-reading":
+            shared = self._shared("tempestread")
+            return {"items": shared["items"][:count], "enabled": shared["enabled"], "installed": shared["installed"],
+                    "shared": shared.get("shared", False)}
         if kind == "games":
             state = self._games.state()
             playing = [g for g in state["games"] if g["status"] == "playing"]

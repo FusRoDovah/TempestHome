@@ -40,7 +40,7 @@ A release is made by a tag: raise `__version__` in `tempesthome/__init__.py`, de
 | Finance | Income and expenses you enter, repeating payments, monthly budgets per category, savings goals, a 12-month chart, CSV import (English and German bank exports) and export. No bank connection. Amounts can be hidden. |
 | Learning | Subjects with goals, courses with lesson progress, notes, resources, milestones and a study log. Study tasks and study times go into the planner with the subject as category. |
 | Music & Media | Shortcuts to music, videos and folders (files open in TempestPlayer when installed), and what TempestPlayer, TempestWatch and TempestDL share. |
-| Reading | Books with status, pages, ratings, reading lists, a yearly goal and statistics; what TempestRead shares. |
+| Reading | Books with status, pages, ratings, reading lists, a yearly goal and statistics; what TempestRead shares, also as the “Continue reading” widget, which continues a book in TempestRead. |
 | Games | Game library with statuses, ratings, covers, playtime, platforms and collections. **Find installed games** adds games from Steam, Epic Games, Riot Games, HoYoPlay and GOG, with Steam's covers and playtime, Epic's covers, and the game's icon for the others, read from this computer only; they start through their launcher. Other games can be started from Home after one confirmation. |
 | Editing | Opens TempestEdit, favorite files and folders, and TempestEdit's recent work. |
 | Theme Manager | Theme modes (global with overrides, global, individual), the theme for each app, the theme library, import, export and favorites. |

@@ -127,7 +127,7 @@ class ApplyTest(LibraryBase):
         self.assertIsNone(themes["default"]["changed"])
         self.assertRegex(themes[mine]["changed"], r"^\d{4}-\d\d-\d\dT")
         self.assertEqual(themes["default"]["support"]["tempesthome"], "full")
-        self.assertEqual(themes["default"]["support"]["tempestread"], "none")
+        self.assertEqual(themes["default"]["support"]["tempestread"], "full")
         state = api2.theme_delete(new_id)
         self.assertNotIn(new_id, api2._settings.get("imported_themes"))
         with self.assertRaises(AppError):

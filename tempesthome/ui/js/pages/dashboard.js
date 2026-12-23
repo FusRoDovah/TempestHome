@@ -10,11 +10,11 @@ import { priorityChip } from '../planner.js';
 const SYMBOL = {
   welcome: 'waving_hand', clock: 'schedule', activity: 'history', theme: 'palette', 'tempest-apps': 'apps', shortcuts: 'bolt',
   today: 'today', priorities: 'priority_high', agenda: 'event', reminders: 'notifications', week: 'date_range',
-  finance: 'account_balance_wallet', learning: 'school', reading: 'auto_stories', games: 'sports_esports', media: 'play_circle', editing: 'handyman',
+  finance: 'account_balance_wallet', learning: 'school', reading: 'auto_stories', 'continue-reading': 'menu_book', games: 'sports_esports', media: 'play_circle', editing: 'handyman',
 };
 const PAGE = {
   theme: 'themes', 'tempest-apps': 'apps', shortcuts: 'apps', today: 'tasks', priorities: 'tasks', agenda: 'calendar', reminders: 'reminders',
-  week: 'calendar', finance: 'finance', learning: 'learning', reading: 'reading', games: 'games', media: 'media', editing: 'editing',
+  week: 'calendar', finance: 'finance', learning: 'learning', reading: 'reading', 'continue-reading': 'reading', games: 'games', media: 'media', editing: 'editing',
 };
 const SIZE_NAME = { s: 'Small', m: 'Medium', l: 'Wide' };
 const MODE_NAME = { 'global-with-overrides': 'Global with overrides', global: 'Global', individual: 'Individual' };
@@ -152,6 +152,23 @@ export async function dashboard(view) {
           progressBar(pct, 'Reading goal')) : h('p', { class: 'mono soft' }, `${d.stats.finished} books finished in ${d.year}`),
         d.books.length ? d.books.map((b) => h('div', { class: 'stack', style: { gap: '4px' } }, h('span', { class: 'clip' }, b.title),
           b.progress !== null && progressBar(b.progress, `${b.title} progress`))) : none('No book in progress.'));
+    },
+    'continue-reading'(d) {
+      if (!d.enabled) return none('Showing TempestRead’s books is switched off in Settings → Integrations.');
+      if (!d.shared) {
+        return d.installed ? none('TempestRead shares the books you are reading once it has run (Settings → Tempest Apps there).')
+          : h('div', { class: 'stack' }, none('TempestRead is not installed. The books you read there show up here.'),
+            boot.modules.some((m) => m.id === 'applications' && m.enabled) && h('a', { class: 'btn small', href: '#/apps' }, icon('download'), 'Install TempestRead'));
+      }
+      if (!d.items.length) return none('Nothing being read in TempestRead.');
+      return h('div', { class: 'stack activity' }, d.items.map((item) => h('div', { class: 'activity-row' }, icon(item.path ? 'auto_stories' : 'new_releases'),
+        h('div', { class: 'grow-col' }, h('div', { class: 'clip' }, item.title),
+          item.subtitle && h('div', { class: 'mono faint clip' }, item.subtitle),
+          item.progress !== null && progressBar(Math.round(item.progress * 100), `${item.title} progress`)),
+        item.path && d.installed
+          ? h('button', { type: 'button', class: 'btn ghost icon-only', title: 'Continue in TempestRead', 'aria-label': `Continue ${item.title}`,
+            onclick: () => attempt(async () => { await call('activity_open', { app: 'tempestread', path: item.path }); toast(`Opening “${item.title}” in TempestRead.`); }) }, icon('play_arrow'))
+          : item.at && h('span', { class: 'mono faint' }, shortDate(new Date(item.at), settings, false)))));
     },
     games(d) {
       return h('div', { class: 'stack' }, h('p', { class: 'mono soft' }, `${d.stats.total} games · ${hours(d.stats.minutes)} played · ${d.stats.backlog} in backlog`),
