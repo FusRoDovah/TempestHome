@@ -21,6 +21,8 @@ import time
 import urllib.error
 import urllib.request
 import zipfile
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 from typing import Callable
@@ -125,6 +127,7 @@ class Installer:
         self._cache: dict[str, tuple[float, Release | None]] = {}
         self._jobs: dict[str, Job] = {}
         self._lock = threading.Lock()
+        self._held = False             # the apps folder is being moved (services/programs_folder.py)
 
     # GitHub ---------------------------------------------------------------------------------
     def _get_json(self, url: str) -> object:
@@ -188,6 +191,8 @@ class Installer:
     def start(self, app_id: str) -> dict:
         app = self._app(app_id)
         with self._lock:
+            if self._held:
+                raise AppError("The Tempest apps are being moved to another folder. Try again in a moment.")
             running = self._jobs.get(app.id)
             if running and running.state not in ("done", "failed"):
                 raise AppError(f"{app.name} is already being installed.")
@@ -274,6 +279,8 @@ class Installer:
     def uninstall(self, app_id: str, exe: Path) -> None:
         """Remove a folder TempestHome installed. The app's own data (settings, libraries) stays."""
         app = self._app(app_id)
+        if self._held:
+            raise AppError("The Tempest apps are being moved to another folder. Try again in a moment.")
         folder = programs_dir() / app.name
         if exe.parent.resolve() != folder.resolve() or not folder.is_dir():
             raise AppError(f"{app.name} was not installed by TempestHome, so TempestHome does not remove it.")
@@ -284,6 +291,22 @@ class Installer:
         except PermissionError as problem:
             raise AppError(f"Please close {app.name} first, then try again.") from problem
         shutil.rmtree(old, ignore_errors=True)
+
+    @contextmanager
+    def hold(self) -> Iterator[None]:
+        """No installing or removing while the apps folder is being moved."""
+        with self._lock:
+            busy = next((j for j in self._jobs.values() if j.state not in ("done", "failed")), None)
+            if busy is not None:
+                raise AppError(f"{self._app(busy.app_id).name} is being installed. Try again when it is done.")
+            if self._held:
+                raise AppError("The Tempest apps are being moved already.")
+            self._held = True
+        try:
+            yield
+        finally:
+            with self._lock:
+                self._held = False
 
     @staticmethod
     def _app(app_id: str) -> TempestApp:

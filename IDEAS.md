@@ -50,13 +50,12 @@ A tool for VRChat avatars that "converts" a texture made for one model so it fit
 
 ### Choosing where files go
 
-An option, in the first-run setup and later in Settings, to choose where TempestHome keeps things instead of the fixed folders:
+Where Tempest apps are installed can be chosen already (Settings → Data). Still open, the same way in the first-run setup and in Settings:
 
-- Home's own data (`%LOCALAPPDATA%\TempestHome`: database, covers, backups, log).
-- Where Tempest apps and tools such as vrc-get are installed (`%LOCALAPPDATA%\Programs\Tempest`) and where their downloads go first.
+- Home's own data (`%LOCALAPPDATA%\TempestHome`: database, covers, backups, log), and where downloads go first.
 - Maybe a default folder for what other parts save or export.
 
-To think through: changing a folder later must move what is already there (or offer to), and refuse folders that cannot be written or lie inside another app's folder. Apps installed before must still be found after the move. The shared theme folder (`%APPDATA%\Tempest`) stays where it is, because every Tempest app looks for it there.
+To think through: moving the data folder means closing the database, so it happens at the next start; the choice has to be kept outside the data folder (a pointer file at the fixed place, or the registry). The shared theme folder (`%APPDATA%\Tempest`) stays where it is, because every Tempest app looks for it there.
 
 ## Tempest apps
 

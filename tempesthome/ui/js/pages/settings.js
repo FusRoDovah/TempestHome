@@ -2,6 +2,7 @@
 
 import { call } from '../api.js';
 import { attempt, confirmDialog, fill, h, icon, segmented, switchButton, toast } from '../dom.js';
+import { changeProgramsFolder } from '../folders.js';
 import { formatDate, formatTime } from '../format.js';
 import { applyTheme } from '../theme.js';
 
@@ -84,6 +85,11 @@ export async function settings(view) {
       }
     }
     return [...seen].map(([text, by]) => [text, by.join(', ')]);
+  }
+
+  async function moveApps(useDefault) {
+    const folders = await changeProgramsFolder(useDefault);
+    if (folders) { boot.folders = folders; draw(); }
   }
 
   async function replace(method, title, text) {
@@ -182,7 +188,11 @@ export async function settings(view) {
           h('button', { class: 'btn small', onclick: () => replace('data_import', 'Import an export?', 'All current data is replaced by the export you choose next. Pictures are kept.') }, icon('upload'), 'Import')),
         h('p', { class: 'mono faint' }, `Before every restore, import and update a safety copy is made automatically (the newest 12 are kept${copies.length ? `, newest from ${copies[0].at.replace('T', ' ')}` : ''}).`),
         line('TempestHome data', h('button', { class: 'btn small', onclick: () => attempt(() => call('open_folder', { which: 'data' })) }, 'Open'), boot.folders.data),
-        line('Installed Tempest apps', h('button', { class: 'btn small', onclick: () => attempt(() => call('open_folder', { which: 'programs' })) }, 'Open'), boot.folders.programs),
+        line('Installed Tempest apps', h('div', { class: 'row' },
+          boot.folders.programsChosen && h('button', { class: 'btn small ghost', onclick: () => moveApps(true), title: boot.folders.programsDefault }, 'Use default'),
+          h('button', { class: 'btn small', onclick: () => moveApps(false) }, 'Change…'),
+          h('button', { class: 'btn small', onclick: () => attempt(() => call('open_folder', { which: 'programs' })) }, 'Open')),
+        `${boot.folders.programs} · Tempest apps and vrc-get that TempestHome installs go here. Changing it moves them.`),
         line('Shared Tempest themes', h('button', { class: 'btn small', onclick: () => attempt(() => call('open_folder', { which: 'themes' })) }, 'Open'), boot.folders.themes)),
       section('About', 'info',
         h('p', {}, `TempestHome ${boot.version} — the optional hub of the Tempest apps. Every Tempest app also works without it.`),

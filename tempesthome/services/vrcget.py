@@ -17,7 +17,8 @@ import subprocess
 import sys
 import threading
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from pathlib import Path
 
 from tempesthome.core.errors import AppError
@@ -77,6 +78,16 @@ class VrcGet:
     @staticmethod
     def own_exe() -> Path:
         return programs_dir() / "vrc-get" / "vrc-get.exe"
+
+    @contextmanager
+    def hold(self) -> Iterator[None]:
+        """No downloading, removing or changing with vrc-get while its folder is being moved."""
+        if not self._busy.acquire(blocking=False):
+            raise AppError("vrc-get is busy. Try again when it is done.")
+        try:
+            yield
+        finally:
+            self._busy.release()
 
     def exe(self) -> Path | None:
         """Home's own copy first, then one the user installed (winget puts it on the PATH)."""

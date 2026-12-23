@@ -18,8 +18,8 @@ from tempest_themes import ConfigWatcher
 from tempesthome import APP_NAME, __version__
 from tempesthome.core.catalog import BY_ID as APPS_BY_ID
 from tempesthome.core.errors import AppError
-from tempesthome.core.paths import programs_dir
-from tempesthome.services import activity, stitch
+from tempesthome.core.paths import default_programs_dir, home_dir, programs_dir, use_programs_dir
+from tempesthome.services import activity, programs_folder, stitch
 from tempesthome.services.apps import Apps
 from tempesthome.services.data import Data
 from tempesthome.services.finance import Finance
@@ -71,6 +71,8 @@ class Api:
                  vrchat: VRChatProjects | None = None,
                  vrcget: VrcGet | None = None) -> None:
         self._folder = folder
+        use_programs_dir(programs_folder.load(folder))
+        self._programs_target: Path | None = None      # chosen in programs_folder_choose, moved to in programs_folder_move
         self._db = Database(folder / "home.db")
         self._settings = Settings(self._db)
         self._modules = Modules(self._db)
@@ -154,8 +156,13 @@ class Api:
             "modules": self._modules.list(),
             "theme": self._themes.current(), "themeStamp": self._theme_stamp,
             "autostart": {"possible": autostart.possible(), "on": autostart.is_on() if autostart.possible() else False},
-            "folders": {"data": str(self._folder), "programs": str(programs_dir()), "themes": str(self._themes.store.root)},
+            "folders": self._folders(),
         }
+
+    def _folders(self) -> dict[str, Any]:
+        return {"data": str(self._folder), "programs": str(programs_dir()), "themes": str(self._themes.store.root),
+                "programsDefault": str(default_programs_dir()),
+                "programsChosen": not programs_folder.same(programs_dir(), default_programs_dir())}
 
     def theme_current(self) -> dict[str, Any]:
         return {**self._themes.current(), "themeStamp": self._theme_stamp}
@@ -196,6 +203,46 @@ class Api:
             os.startfile(folder)  # noqa: S606 - a folder of our own
         else:
             subprocess.Popen(["xdg-open", str(folder)])
+
+    # where Tempest apps are installed -------------------------------------------------------------------
+    def programs_folder_choose(self, default: bool = False) -> dict[str, Any] | None:
+        """Step one of changing the apps folder: the user picks a folder (or the default), which is checked,
+        and learns what would be moved. Nothing changes until programs_folder_move."""
+        if default:
+            target = default_programs_dir()
+        else:
+            if self._choose_folder is None:
+                raise AppError("Choosing folders is not possible here")
+            chosen = self._choose_folder()
+            if not chosen:
+                return None
+            target = Path(chosen)
+        current = programs_dir()
+        programs_folder.recover(current)
+        programs_folder.check(target, current, self._folder, home_dir(), default=default)
+        self._programs_target = target
+        return {"path": str(target), "moves": programs_folder.present(current)}
+
+    def programs_folder_move(self) -> dict[str, Any]:
+        """Step two: moves what TempestHome installed into the chosen folder and installs there from now on."""
+        target, self._programs_target = self._programs_target, None
+        if target is None:
+            raise AppError("Choose the folder first")
+        current = programs_dir()
+        default = programs_folder.same(target, default_programs_dir())
+        programs_folder.check(target, current, self._folder, home_dir(), default=default)
+        with self._installer.hold(), self._vrcget.hold():
+            names = programs_folder.present(current)
+            programs_folder.move(current, target, names)
+            try:
+                programs_folder.save(self._folder, None if default else target)
+            except OSError as problem:
+                programs_folder.move(target, current, names)
+                raise AppError("The new folder could not be remembered, so the apps were moved back.") from problem
+            use_programs_dir(None if default else target)
+            programs_folder.update_paths(self._db, current, target, names)
+        log.info("Tempest apps moved from %s to %s (%s)", current, target, ", ".join(names) or "nothing installed")
+        return {"folders": self._folders(), "moved": names}
 
     # data: backup, restore, export, import ----------------------------------------------------------
     def data_backup(self) -> dict[str, Any] | None:

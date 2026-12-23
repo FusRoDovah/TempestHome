@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+**New**
+
+- Choose where Tempest apps are installed, in the first-run setup or in Settings → Data. The apps already installed and
+  vrc-get are moved to the new folder, all or nothing; close them first. Shortcuts to them follow. **Use default** goes
+  back to `%LOCALAPPDATA%\Programs\Tempest`
+
+**Fixed**
+
+- The buttons of the Edit game window no longer run past its edge
+
 ## 1.6.0
 
 **New**

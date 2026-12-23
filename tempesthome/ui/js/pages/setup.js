@@ -2,6 +2,7 @@
 
 import { call } from '../api.js';
 import { attempt, fill, h, icon, segmented } from '../dom.js';
+import { changeProgramsFolder } from '../folders.js';
 import { formatDate, formatTime } from '../format.js';
 import { applyTheme } from '../theme.js';
 import { themeCard } from './themes.js';
@@ -61,7 +62,17 @@ export async function setup(root, app, done) {
       h('label', { class: 'field' }, h('span', {}, 'Time format'),
         segmented([['24h', formatTime(now, { time_format: '24h' })], ['12h', formatTime(now, { time_format: '12h' })]],
           state.time_format, (v) => { state.time_format = v; draw(); }, 'Time format')),
+      h('div', { class: 'stack', style: { gap: '4px' } }, h('span', { class: 'soft', style: { fontSize: '12px' } }, 'Where Tempest apps are installed'),
+        h('div', { class: 'row' }, h('span', { class: 'mono grow clip', title: app.boot.folders.programs }, app.boot.folders.programs),
+          app.boot.folders.programsChosen && h('button', { type: 'button', class: 'btn small ghost', onclick: () => moveApps(true) }, 'Use default'),
+          h('button', { type: 'button', class: 'btn small', onclick: () => moveApps(false) }, 'Change…')),
+        h('span', { class: 'mono faint' }, 'Apps you install from TempestHome go here. You can change it later in Settings.')),
       h('p', { class: 'soft' }, 'No account is needed. Everything stays on this computer.'))];
+  }
+
+  async function moveApps(useDefault) {
+    const folders = await changeProgramsFolder(useDefault);
+    if (folders) { app.boot.folders = folders; draw(); }
   }
 
   function themeStep() {

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import errno
 import hashlib
 import io
 import json
@@ -21,8 +22,10 @@ from tempest_themes import ThemeStore  # noqa: E402
 
 from tempesthome.api import Api  # noqa: E402
 from tempesthome.core.catalog import BY_ID  # noqa: E402
+from tempesthome.core import paths  # noqa: E402
 from tempesthome.core.errors import AppError  # noqa: E402
 from tempesthome.server import call  # noqa: E402
+from tempesthome.services import programs_folder  # noqa: E402
 from tempesthome.services.installer import Installer, check_zip, newer, pick_asset  # noqa: E402
 from tempesthome.services.themes import Themes  # noqa: E402
 
@@ -265,6 +268,162 @@ class InstallerTest(Base):
         self.assertTrue(newer("1.10.0", "1.9.2"))
         self.assertFalse(newer("1.2.0", "1.2.0"))
         self.assertTrue(newer("1.0.0", None))
+
+
+class ProgramsFolderTest(Base):
+    """Choosing where Tempest apps are installed, and moving the installed ones there."""
+
+    def setUp(self):
+        super().setUp()
+        self.old = TMP / "programs"
+        self.new = Path(tempfile.mkdtemp(dir=TMP)) / "Apps"
+        self.new.mkdir()
+        self.registered = []
+        real = programs_folder.installed_programs
+        programs_folder.installed_programs = lambda: self.registered
+        self.addCleanup(setattr, programs_folder, "installed_programs", real)
+        self.addCleanup(paths.use_programs_dir, None)
+
+    def installed(self, api, name="TempestWatch"):
+        exe = self.old / name / f"{name}.exe"
+        (exe.parent / "_internal").mkdir(parents=True)
+        exe.write_bytes(b"MZ")
+        (exe.parent / "_internal" / "lib.dll").write_bytes(b"lib")
+        api._apps.record(name.lower(), exe, "1.0.0", "installed")
+        return exe
+
+    def choose(self, api, folder):
+        api._choose_folder = lambda: str(folder)
+        return api.programs_folder_choose()
+
+    def test_move_and_back(self):
+        api = self.api()
+        exe = self.installed(api)
+        (self.old / "vrc-get").mkdir()
+        (self.old / "vrc-get" / "vrc-get.exe").write_bytes(b"MZ")
+        api._db.run("INSERT INTO shortcuts (id, module, kind, title, target, created_at, updated_at) VALUES "
+                    "('s1', 'applications', 'program', 'Watch', ?, 'x', 'x')", str(exe))
+        plan = self.choose(api, self.new)
+        self.assertEqual(plan["moves"], ["TempestWatch", "vrc-get"])
+        self.assertTrue(exe.exists())                                   # nothing changed yet
+        result = api.programs_folder_move()
+        self.assertEqual(result["moved"], ["TempestWatch", "vrc-get"])
+        self.assertTrue(result["folders"]["programsChosen"])
+        moved = self.new / "TempestWatch" / "TempestWatch.exe"
+        self.assertEqual(moved.read_bytes(), b"MZ")
+        self.assertTrue((self.new / "TempestWatch" / "_internal" / "lib.dll").is_file())
+        self.assertFalse(self.old.exists())                             # emptied, so removed
+        app = next(a for a in api.apps() if a["id"] == "tempestwatch")
+        self.assertEqual(Path(app["path"]), moved)
+        self.assertTrue(app["managed"])                                 # still Home's own install
+        self.assertEqual(api._vrcget.own_exe(), self.new / "vrc-get" / "vrc-get.exe")
+        self.assertEqual(Path(api._db.value("SELECT target FROM shortcuts WHERE id = 's1'")), moved)
+        self.assertEqual(Path(self.api().boot()["folders"]["programs"]), self.new)   # remembered
+
+        api.programs_folder_choose(default=True)
+        result = api.programs_folder_move()
+        self.assertFalse(result["folders"]["programsChosen"])
+        self.assertTrue(exe.is_file())
+        self.assertFalse((self.dir / programs_folder.FILE).exists())
+
+    def test_nothing_installed_only_remembers(self):
+        api = self.api()
+        self.assertEqual(self.choose(api, self.new)["moves"], [])
+        api.programs_folder_move()
+        self.assertEqual(programs_folder.load(self.dir), self.new)
+
+    def test_the_backup_does_not_carry_the_folder(self):
+        api = self.api()
+        self.choose(api, self.new)
+        api.programs_folder_move()
+        self.assertNotIn("programs", json.dumps(api._settings.all()))
+
+    def test_refused_folders(self):
+        api = self.api()
+        self.installed(api)
+        cases = {
+            "inside an app": self.old / "TempestWatch" / "_internal",
+            "the data folder": self.dir,
+            "the same folder": self.old,
+        }
+        program = Path(tempfile.mkdtemp(dir=TMP))
+        (program / "Other.exe").write_bytes(b"MZ")
+        cases["another program's files"] = program
+        registered = Path(tempfile.mkdtemp(dir=TMP)) / "Some App"
+        (registered / "data").mkdir(parents=True)
+        self.registered = [("Some App", registered)]
+        cases["another app's folder"] = registered / "data"
+        taken = Path(tempfile.mkdtemp(dir=TMP))
+        (taken / "TempestWatch").mkdir()
+        cases["a folder of that name"] = taken
+        cases["missing"] = TMP / "does-not-exist"
+        for name, folder in cases.items():
+            with self.subTest(name), self.assertRaises(AppError):
+                self.choose(api, folder)
+        with self.assertRaises(AppError):
+            api.programs_folder_move()                                  # nothing was chosen
+        self.assertTrue((self.old / "TempestWatch" / "TempestWatch.exe").is_file())
+
+    def test_a_running_app_stops_the_move_before_anything_changes(self):
+        api = self.api()
+        self.installed(api, "TempestWatch")
+        self.installed(api, "TempestRead")
+
+        def rename(a, b):
+            if a.name == "TempestWatch":
+                raise PermissionError("in use")
+            os.replace(a, b)
+        names = programs_folder.present(self.old)
+        with self.assertRaises(AppError) as caught:
+            programs_folder.move(self.old, self.new, names, rename=rename)
+        self.assertIn("close TempestWatch", str(caught.exception))
+        self.assertEqual(sorted(p.name for p in self.old.iterdir()), ["TempestRead", "TempestWatch"])
+        self.assertEqual(list(self.new.iterdir()), [])
+
+    def test_an_interrupted_move_is_recovered(self):
+        api = self.api()
+        self.installed(api)
+        os.replace(self.old / "TempestWatch", self.old / ".moving-TempestWatch")
+        self.assertEqual(self.choose(api, self.new)["moves"], ["TempestWatch"])
+
+    def test_another_drive_is_copied(self):
+        api = self.api()
+        self.installed(api)
+
+        def rename(a, b):
+            if not programs_folder.inside(b, a.parent):                # leaving the old drive
+                raise OSError(errno.EXDEV, "other drive")
+            os.replace(a, b)
+        programs_folder.move(self.old, self.new, ["TempestWatch"], rename=rename)
+        self.assertTrue((self.new / "TempestWatch" / "_internal" / "lib.dll").is_file())
+        self.assertFalse(self.old.exists())
+
+    def test_a_failure_while_moving_puts_everything_back(self):
+        api = self.api()
+        self.installed(api, "TempestWatch")
+        self.installed(api, "TempestRead")
+        names = programs_folder.present(self.old)
+        last = names[-1]
+
+        def rename(a, b):
+            if a.name == f".moving-{last}" and programs_folder.inside(b, self.new):
+                raise OSError(errno.ENOSPC, "disk full")
+            os.replace(a, b)
+        with self.assertRaises(AppError) as caught:
+            programs_folder.move(self.old, self.new, names, rename=rename)
+        self.assertIn("Nothing was changed", str(caught.exception))
+        self.assertEqual(sorted(p.name for p in self.old.iterdir()), sorted(names))
+        self.assertEqual(list(self.new.iterdir()), [])
+
+    def test_no_installing_while_moving(self):
+        api = self.api()
+        with api._installer.hold():
+            with self.assertRaises(AppError):
+                api.app_install("tempestwatch")
+            with self.assertRaises(AppError):
+                api._installer.uninstall("tempestwatch", TMP / "programs" / "TempestWatch" / "TempestWatch.exe")
+        with api._vrcget.hold(), self.assertRaises(AppError), api._vrcget.hold():
+            pass
 
 
 class ThemesTest(Base):

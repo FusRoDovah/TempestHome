@@ -72,6 +72,7 @@ A release is made by a tag: raise `__version__` in `tempesthome/__init__.py`, de
 - A download is only accepted if GitHub publishes a SHA-256 digest for it and the file matches that digest and its size.
 - The zip is checked before unpacking: no absolute paths, no `..`, and the app's `.exe` must be inside.
 - Apps are installed to `%LOCALAPPDATA%\Programs\Tempest\<App>`. An update unpacks into a staging folder and only replaces the old version once it is complete. If the app is still running, Home asks you to close it first.
+- Another folder can be chosen in the first-run setup or in Settings → Data (**Change…**, **Use default**). The installed apps and vrc-get are moved there, all or nothing: a running app stops the move before anything changed, and on another drive the old copies are only deleted once everything arrived. Recorded installs and your shortcuts to them follow. Folders that belong to another program (as Windows lists them), hold a program of their own, or are Home's data or program folder are refused. The choice is kept in `folders.json` in Home's data folder, so restoring a backup does not change it.
 - Uninstall only removes apps inside that folder. Apps installed elsewhere are only forgotten, never deleted.
 
 ## Where data lives
@@ -79,7 +80,7 @@ A release is made by a tag: raise `__version__` in `tempesthome/__init__.py`, de
 | What | Where | Override (for testing) |
 |---|---|---|
 | Home's database, log, backups | `%LOCALAPPDATA%\TempestHome` | `TEMPESTHOME_HOME` |
-| Apps installed by Home | `%LOCALAPPDATA%\Programs\Tempest` | `TEMPESTHOME_PROGRAMS` |
+| Apps installed by Home | `%LOCALAPPDATA%\Programs\Tempest`, or the folder chosen in Settings | `TEMPESTHOME_PROGRAMS` (the default) |
 | Shared themes and theme settings | `%APPDATA%\Tempest` | `TEMPEST_DIR` |
 
 The shared folder belongs to no app. Whichever Tempest app starts first creates it. See the TempestThemes README for its layout and rules.

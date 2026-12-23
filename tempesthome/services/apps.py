@@ -14,7 +14,7 @@ from pathlib import Path
 
 from tempesthome.core.catalog import APPS, BY_ID, TempestApp
 from tempesthome.core.errors import AppError
-from tempesthome.core.paths import programs_dir
+from tempesthome.core.paths import default_programs_dir, programs_dir
 from tempesthome.services.settings import now
 from tempesthome.storage.database import Database
 
@@ -64,7 +64,7 @@ class Apps:
         row = self._stored(app.id)
         if row and Path(row["path"]).is_file():
             return Path(row["path"]), row["version"], row["source"]
-        candidates = [programs_dir() / app.name / app.exe]
+        candidates = [programs_dir() / app.name / app.exe, default_programs_dir() / app.name / app.exe]
         candidates += [folder / app.exe for folder in _registry_locations(app)]
         local = os.environ.get("LOCALAPPDATA")
         if local:
