@@ -96,18 +96,21 @@ export function formDialog({ title, body = [], confirm = 'Save', submit, extra =
       } finally { busy = false; }
     };
     const form = h('form', { class: 'stack', onsubmit: (e) => { e.preventDefault(); run(submit); } }, ...[body].flat());
+    // Extra actions (cover, delete...) form their own wrapping group, so a dialog with many of them
+    // moves Cancel and the confirm button to a line of their own instead of running past its edge.
     const buttons = h('div', { class: 'actions' },
-      extra.map((b) => h('button', { type: 'button', class: b.danger ? 'btn ghost danger-text' : 'btn ghost', onclick: () => run(b.run) }, b.icon && icon(b.icon), b.label)),
-      h('span', { class: 'grow' }),
-      h('button', { type: 'button', class: 'btn', onclick: () => close(null) }, 'Cancel'),
-      h('button', { type: 'button', class: 'btn primary', onclick: () => run(submit) }, confirm));
+      extra.length > 0 && h('div', { class: 'extra' },
+        extra.map((b) => h('button', { type: 'button', class: b.danger ? 'btn ghost danger-text' : 'btn ghost', onclick: () => run(b.run) }, b.icon && icon(b.icon), b.label))),
+      h('div', { class: 'main' },
+        h('button', { type: 'button', class: 'btn', onclick: () => close(null) }, 'Cancel'),
+        h('button', { type: 'button', class: 'btn primary', onclick: () => run(submit) }, confirm)));
     const scrim = h('div', { class: 'scrim', onclick: (e) => { if (e.target === scrim) close(null); } },
       h('div', { class: wide ? 'dialog wide' : 'dialog', role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
         h('h2', {}, title), form, buttons));
     const keys = (e) => { if (e.key === 'Escape') close(null); };
     document.addEventListener('keydown', keys);
     document.body.append(scrim);
-    (form.querySelector('input, textarea, select') || buttons.lastChild).focus();
+    (form.querySelector('input, textarea, select') || buttons.querySelector('.btn.primary')).focus();
   });
 }
 

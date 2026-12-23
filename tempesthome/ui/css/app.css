@@ -123,7 +123,9 @@ label.field > span:first-child { font-size: 12px; color: var(--t-on-surface-vari
 .scrim { position: fixed; inset: 0; z-index: 40; background: rgb(0 0 0 / 0.55); display: grid; place-items: center; padding: 24px; }
 .dialog { width: min(520px, 100%); background: var(--t-surface-high); border: var(--t-border-width) solid var(--t-border); border-radius: var(--t-radius-xl);
           padding: 24px; box-shadow: 0 24px 60px rgb(0 0 0 / 0.55); display: flex; flex-direction: column; gap: 14px; }
-.dialog .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
+.dialog .actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 6px; }
+.dialog .actions .extra { display: flex; flex-wrap: wrap; gap: 4px; flex: 1 1 auto; }
+.dialog .actions .main { display: flex; gap: 8px; margin-left: auto; }
 .dialog dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 16px; margin: 0; }
 .dialog dt { color: var(--t-on-surface-variant); }
 .dialog dd { margin: 0; word-break: break-all; }
@@ -205,7 +207,7 @@ input[type="date"], input[type="time"], input[type="number"], input[type="search
 textarea { resize: vertical; min-height: 64px; width: 100%; }
 textarea:focus, input:focus-visible { outline: none; border-color: var(--t-primary); box-shadow: 0 0 0 2px rgb(var(--t-primary-rgb) / 0.3); }
 input[type="checkbox"] { accent-color: var(--t-primary); width: 16px; height: 16px; }
-label.field input[type="text"], label.field select, label.field input[type="date"], label.field input[type="search"] { width: 100%; }
+label.field input[type="text"], label.field select, label.field input[type="date"], label.field > input[type="number"], label.field input[type="search"] { width: 100%; }
 .grid.form-two { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
 .dialog.wide { width: min(680px, 100%); max-height: calc(100vh - 48px); overflow-y: auto; }
 .dialog .actions .grow, .grow { flex: 1; }
