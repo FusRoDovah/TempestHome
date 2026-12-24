@@ -5,6 +5,7 @@ import { attempt, confirmDialog, fill, h, icon, segmented, switchButton, toast }
 import { changeProgramsFolder, moveHome } from '../folders.js';
 import { formatDate, formatTime } from '../format.js';
 import { applyTheme } from '../theme.js';
+import { checkHomeUpdate, homeUpdate, updateButton } from '../update.js';
 
 const START = [['dashboard', 'Dashboard'], ['tasks', 'Tasks'], ['calendar', 'Calendar'], ['reminders', 'Reminders'], ['apps', 'Applications'],
   ['themes', 'Theme Manager'], ['finance', 'Finance'], ['learning', 'Learning'], ['media', 'Music & Media'], ['reading', 'Reading'], ['games', 'Games'], ['editing', 'Editing']];
@@ -85,6 +86,14 @@ export async function settings(view) {
       }
     }
     return [...seen].map(([text, by]) => [text, by.join(', ')]);
+  }
+
+  function updateText() {
+    const u = homeUpdate.status;
+    if (!u) return 'TempestHome updates itself from GitHub Releases, in its own folder.';
+    if (u.update && !u.possible) return `${u.latest.version} is available. When run from source, update the checkout.`;
+    if (u.update) return `${u.latest.version} is available (you have ${u.current}). TempestHome restarts once to update.`;
+    return u.latest ? `${u.current} is the newest version.` : 'TempestHome updates itself from GitHub Releases, in its own folder.';
   }
 
   async function moveApps(useDefault) {
@@ -173,7 +182,7 @@ export async function settings(view) {
         h('p', { class: 'soft' }, 'TempestHome needs no account. Everything stays in its data folder on this computer.'),
         h('h3', {}, 'Connections'),
         h('ul', { class: 'soft plain-list' },
-          h('li', {}, 'GitHub (github.com) — only when you check for, install or update Tempest apps.'),
+          h('li', {}, `GitHub (github.com) — when you check for, install or update Tempest apps${boot.settings.update_check ? ', and once at every start to see whether TempestHome has a new version (switch this off under About)' : ''}.`),
           h('li', {}, 'Web links you open from shortcuts or Learning open in your normal browser.'),
           h('li', {}, 'Nothing else. Fonts and icons are built in; nothing is sent anywhere.')),
         h('h3', {}, 'What switched-on modules may do'),
@@ -204,11 +213,20 @@ export async function settings(view) {
       section('About', 'info',
         h('p', {}, `TempestHome ${boot.version} — the optional hub of the Tempest apps. Every Tempest app also works without it.`),
         about && h('p', { class: 'mono faint' }, `Data version ${about.schema} · Python ${about.python} · pywebview ${about.pywebview ?? '–'} · tempest-themes ${about.tempest_themes ?? '–'}`),
+        line('Updates', h('div', { class: 'row' },
+          updateButton(),
+          h('button', { class: 'btn small', onclick: async () => {
+            const found = await checkHomeUpdate(true);
+            if (found && !found.update) toast(`TempestHome ${found.current} is the newest version.`);
+          } }, icon('sync'), 'Check now')), updateText()),
+        line('Look for updates at the start', switchButton(s.update_check, '', (v) => set('update_check', v)),
+          'Asks GitHub once when TempestHome starts and shows in the side bar when a new version is there. Updating always waits for you.'),
         line('Language', h('span', { class: 'soft' }, 'English'), 'More languages may come later.'),
         h('p', { class: 'soft' }, 'Free software under the GNU General Public License 3.0. Made for the Tempest apps.'),
         h('div', { class: 'row' }, h('button', { class: 'btn small', onclick: licenses }, icon('gavel'), 'Licenses & credits'))));
   }
   draw();
   view.add(box);
-  return null;
+  homeUpdate.listeners.add(draw);
+  return () => homeUpdate.listeners.delete(draw);
 }

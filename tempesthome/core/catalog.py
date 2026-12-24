@@ -32,3 +32,5 @@ APPS: tuple[TempestApp, ...] = (
 )
 
 BY_ID = {a.id: a for a in APPS}
+# TempestHome itself: only its releases are looked up (self-update); it is never installed like the apps above.
+HOME = TempestApp("tempesthome", "TempestHome", "The optional hub of the Tempest apps.", "home")

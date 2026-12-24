@@ -17,7 +17,7 @@ from typing import Any
 from tempest_themes import ConfigWatcher
 
 from tempesthome import APP_NAME, __version__
-from tempesthome.core.catalog import BY_ID as APPS_BY_ID
+from tempesthome.core.catalog import BY_ID as APPS_BY_ID, HOME
 from tempesthome.core.errors import AppError
 from tempesthome.core.paths import default_programs_dir, home_dir, programs_dir, use_programs_dir
 from tempesthome.services import activity, programs_folder, stitch
@@ -31,7 +31,7 @@ from tempesthome.services.pictures import Pictures
 from tempesthome.services.reading import Reading
 from tempesthome.services.records import Records
 from tempesthome.services.shortcuts import Shortcuts
-from tempesthome.services.installer import Installer, newer
+from tempesthome.services.installer import Installer, Job, Release, newer
 from tempesthome.services.modules import Modules
 from tempesthome.services.planner import Planner
 from tempesthome.services.settings import Settings
@@ -75,6 +75,11 @@ class Api:
         use_programs_dir(programs_folder.load(folder))
         self._programs_target: Path | None = None      # chosen in programs_folder_choose, moved to in programs_folder_move
         self._home_target: Path | None = None          # chosen in home_move_choose, moved to in home_move
+        self._update_note: str | None = None           # "updated" or "failed" after a self-update (app.py), told once
+        self._home_release: Release | None = None      # what GitHub has for TempestHome, once asked
+        self._home_checked = False
+        self._home_job: Job | None = None
+        self._on_quit: Callable[[], None] | None = None   # ends TempestHome (app.py), set in _start
         self._db = Database(folder / "home.db")
         self._settings = Settings(self._db)
         self._modules = Modules(self._db)
@@ -161,7 +166,12 @@ class Api:
             "theme": self._themes.current(), "themeStamp": self._theme_stamp,
             "autostart": {"possible": autostart.possible(), "on": autostart.is_on() if autostart.possible() else False},
             "folders": self._folders(),
+            "updateNote": self._take_update_note(),
         }
+
+    def _take_update_note(self) -> str | None:
+        note, self._update_note = self._update_note, None
+        return note
 
     def _folders(self) -> dict[str, Any]:
         return {"data": str(self._folder), "programs": str(programs_dir()), "themes": str(self._themes.store.root),
@@ -289,6 +299,63 @@ class Api:
         if self._on_quit:
             threading.Timer(0.8, self._on_quit).start()     # after this answer has reached the window
         return {"path": str(target)}
+
+    # updating TempestHome itself -------------------------------------------------------------------------
+    def _update_folder(self) -> Path:
+        return self._folder / "update"
+
+    def home_update_status(self, fresh: bool = False) -> dict[str, Any]:
+        """Whether GitHub has a newer TempestHome. Without fresh it asks once per start, and only when the
+        setting allows it and this is the finished program; fresh (the user pressed a button) always asks."""
+        possible = home_dir() is not None
+        if fresh or (not self._home_checked and possible and self._settings.get("update_check")):
+            self._home_checked = True
+            try:
+                self._home_release = self._installer.latest(HOME.id, fresh=fresh)
+            except AppError:
+                if fresh:
+                    raise
+                log.info("TempestHome's update check could not reach GitHub")
+        release = self._home_release
+        return {"current": __version__, "possible": possible,
+                "latest": release.describe() if release else None,
+                "update": bool(release and newer(release.version, __version__)),
+                "job": self._home_job.describe() if self._home_job else None}
+
+    def home_update(self) -> dict[str, Any]:
+        """Downloads the new version, checks it, unpacks it and hands over to it (system/relocate.py)."""
+        home = home_dir()
+        if home is None:
+            raise AppError("Updating itself works in the finished program. When run from source, update the checkout.")
+        release = self._home_release
+        if release is None or not newer(release.version, __version__):
+            raise AppError("TempestHome is up to date.")
+        if self._home_job and self._home_job.state not in ("done", "failed"):
+            raise AppError("TempestHome is being updated already.")
+        job = Job(HOME.id, version=release.version)
+        self._home_job = job
+        threading.Thread(target=self._home_update_work, args=(job, release, home), daemon=True, name="update home").start()
+        return job.describe()
+
+    def _home_update_work(self, job: Job, release: Release, home: Path) -> None:
+        try:
+            file = self._installer.download(release, job)
+            job.state = "installing"
+            new = relocate.unpack(file, self._update_folder())
+            file.unlink(missing_ok=True)
+            relocate.start_update(new, home)
+            log.info("Updating to %s; the new version takes over", release.version)
+            job.state = "done"
+            if self._on_quit:
+                threading.Timer(1.5, self._on_quit).start()   # time for the window to show "Restarting"
+        except AppError as problem:
+            job.state, job.error = "failed", str(problem)
+        except Exception:
+            log.exception("Updating TempestHome failed")
+            job.state, job.error = "failed", "The update failed. The log file in the data folder has the details."
+
+    def home_update_job(self) -> dict[str, Any] | None:
+        return self._home_job.describe() if self._home_job else None
 
     # data: backup, restore, export, import ----------------------------------------------------------
     def data_backup(self) -> dict[str, Any] | None:

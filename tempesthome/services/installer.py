@@ -28,7 +28,7 @@ from pathlib import Path, PurePosixPath
 from typing import Callable
 
 from tempesthome import __version__
-from tempesthome.core.catalog import BY_ID, GITHUB_OWNER, TempestApp
+from tempesthome.core.catalog import BY_ID, GITHUB_OWNER, HOME, TempestApp
 from tempesthome.core.errors import AppError, OfflineError
 from tempesthome.core.paths import programs_dir
 
@@ -154,8 +154,9 @@ class Installer:
         return self._download(release, job or Job(release.app_id))
 
     def latest(self, app_id: str, fresh: bool = False) -> Release | None:
-        """The newest stable release with a Windows zip; a pre-release only if there is no stable one."""
-        app = self._app(app_id)
+        """The newest stable release with a Windows zip; a pre-release only if there is no stable one.
+        Also for TempestHome itself (HOME), which start() never installs."""
+        app = HOME if app_id == HOME.id else self._app(app_id)
         cached = self._cache.get(app.id)
         if cached and not fresh and time.time() - cached[0] < CACHE_SECONDS:
             return cached[1]

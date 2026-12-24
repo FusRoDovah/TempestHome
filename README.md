@@ -6,7 +6,7 @@ The optional hub for the Tempest apps. It manages themes for every Tempest app, 
 
 ## Install
 
-Download the ZIP file of the [latest release](https://github.com/FusRoDovah/TempestHome/releases/latest), unpack it anywhere and start `TempestHome.exe`. It needs no Python and no installation; Windows 10 or 11 (64-bit). To update, replace the folder with the new one. Your data is kept elsewhere (see below), so nothing is lost. To move TempestHome later, use Settings → Data → **Move…** (or **Move to the apps**, next to the Tempest apps): it copies its own files to `<folder>\TempestHome`, starts again from there and removes the old copy. Only the release's files are moved and removed, never anything else in the old folder. Start with Windows and shortcuts to it on the desktop, in the Start menu and on the taskbar follow.
+Download the ZIP file of the [latest release](https://github.com/FusRoDovah/TempestHome/releases/latest), unpack it anywhere and start `TempestHome.exe`. It needs no Python and no installation; Windows 10 or 11 (64-bit). From 1.9.0 on, TempestHome updates itself: when GitHub has a new version, the side bar shows **Update to …** (also in Settings → About and on the Applications page). The download is checked against GitHub's SHA-256, then TempestHome restarts once and puts the new version into its own folder, so shortcuts and Start with Windows keep working; if anything fails, the old version is put back. Older versions: replace the folder with the new one. Your data is kept elsewhere (see below), so nothing is lost. To move TempestHome later, use Settings → Data → **Move…** (or **Move to the apps**, next to the Tempest apps): it copies its own files to `<folder>\TempestHome`, starts again from there and removes the old copy. Only the release's files are moved and removed, never anything else in the old folder. Start with Windows and shortcuts to it on the desktop, in the Start menu and on the taskbar follow.
 
 ## Run from source
 
@@ -53,7 +53,7 @@ A release is made by a tag: raise `__version__` in `tempesthome/__init__.py`, de
 ## Privacy
 
 - No account, everything stays on this computer.
-- Home only connects to GitHub (api.github.com and the release downloads), and only when you press **Check GitHub** or **Install**.
+- Home only connects to GitHub (api.github.com and the release downloads): when you press **Check GitHub**, **Install** or **Update**, and once at every start to see whether TempestHome itself has a new version. That start check can be switched off in Settings → About (**Look for updates at the start**); updating always waits for you.
 - Fonts and icons are bundled. Nothing loads from Google or any other online source.
 - Other Tempest apps can share their recent activity in `%APPDATA%\Tempest\activity\<app>.json`. Home only reads these files, and each app can be switched off in Settings → Integrations. TempestWatch also shares upcoming episode, chapter and film releases there, which the calendar shows; its **Releases** switch hides them.
 - VRChat Projects reads the Creator Companion's files in `%LOCALAPPDATA%\VRChatCreatorCompanion` and the Unity Hub's in `%APPDATA%\UnityHub`. Home writes nothing there itself; vrc-get, when you change packages or package lists, updates the VCC's package lists and settings as the VCC would. Checking for updates, adding and updating packages connect to the package lists' servers, and only when you press the button. vrc-get is downloaded from GitHub only when you press **Download vrc-get**.

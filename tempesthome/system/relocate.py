@@ -1,4 +1,4 @@
-"""Moving the TempestHome program itself to another folder.
+"""Moving and updating the TempestHome program itself.
 
 A running program cannot move its own folder, so it happens in two halves:
   1. The running copy copies its files to <chosen folder>\\TempestHome, starts that copy with
@@ -8,6 +8,14 @@ A running program cannot move its own folder, so it happens in two halves:
      (autostart.repair).
 Only the files of the release are copied and removed (PARTS), never anything else in the folder: Home may
 have been unpacked straight into a folder such as Downloads. If anything fails, the old copy stays.
+
+An update works the same way, but stays in Home's folder, so shortcuts and Start with Windows keep working:
+  1. The running copy unpacks the checked download into <data folder>\\update, starts the new version from
+     there with --update-into <its folder> --after <its process id>, and quits.
+  2. That copy (which opens no window) waits, sets the old files aside, copies its own in their place, and
+     starts TempestHome from its folder again: with --updated-from <update folder>, or with --update-failed
+     after putting the old files back if anything went wrong.
+  3. The restarted TempestHome removes the update folder.
 """
 
 from __future__ import annotations
@@ -19,11 +27,14 @@ import shutil
 import subprocess
 import sys
 import time
+import zipfile
 from pathlib import Path
 
 from tempesthome import APP_NAME
+from tempesthome.core.catalog import HOME
 from tempesthome.core.errors import AppError
 from tempesthome.services import programs_folder
+from tempesthome.services.installer import check_zip
 from tempesthome.services.programs_folder import inside, same
 
 log = logging.getLogger(__name__)
@@ -31,6 +42,9 @@ EXE = f"{APP_NAME}.exe"
 PARTS = (EXE, "_internal", "licenses", "LICENSE", "README.md")     # what tools/build.py puts in the zip
 MOVED_FROM = "--moved-from"
 AFTER = "--after"
+UPDATE_INTO = "--update-into"
+UPDATED_FROM = "--updated-from"
+UPDATE_FAILED = "--update-failed"
 _SYNCHRONIZE = 0x00100000
 
 # Points shortcuts whose target is the old program at the new one. The paths come in environment variables,
@@ -99,12 +113,128 @@ def copy(home: Path, target: Path) -> None:
         raise AppError(f"TempestHome could not be copied there ({problem.strerror or problem}). Nothing was changed.") from problem
 
 
-def start(target: Path, home: Path) -> None:
-    """Starts the new copy, which takes over once this one has ended."""
+def _launch(folder: Path, *args: str) -> None:
+    """Starts TempestHome from folder, as a process of its own that outlives this one."""
     flags = subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP if sys.platform == "win32" else 0
-    subprocess.Popen([str(target / EXE), MOVED_FROM, str(home), AFTER, str(os.getpid())], cwd=str(target),  # noqa: S603
+    subprocess.Popen([str(folder / EXE), *args, AFTER, str(os.getpid())], cwd=str(folder),  # noqa: S603 - our own program
                      close_fds=True, creationflags=flags, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                      stderr=subprocess.DEVNULL)
+
+
+def start(target: Path, home: Path) -> None:
+    """Starts the moved copy, which takes over once this one has ended."""
+    _launch(target, MOVED_FROM, str(home))
+
+
+# updating --------------------------------------------------------------------------------------------------
+def unpack(file: Path, staging: Path) -> Path:
+    """Unpacks a downloaded (and checked) release into staging. Returns the folder of the new TempestHome.exe."""
+    shutil.rmtree(staging, ignore_errors=True)
+    try:
+        with zipfile.ZipFile(file) as archive:
+            check_zip(archive, HOME)
+            staging.mkdir(parents=True)
+            archive.extractall(staging)
+    except zipfile.BadZipFile as problem:
+        shutil.rmtree(staging, ignore_errors=True)
+        raise AppError("The download of TempestHome is damaged and was not installed.") from problem
+    except BaseException:
+        shutil.rmtree(staging, ignore_errors=True)
+        raise
+    return staging / APP_NAME
+
+
+def start_update(new: Path, home: Path) -> None:
+    """Starts the new version from where it was unpacked; it puts itself into home once this copy has ended."""
+    _launch(new, UPDATE_INTO, str(home))
+
+
+def _patiently(work, tries: int) -> None:
+    """Runs work, trying again for a while when a file is still in use (the old copy letting go, a virus scanner)."""
+    for attempt in range(tries):
+        try:
+            work()
+            return
+        except PermissionError:
+            if attempt == tries - 1:
+                raise
+            time.sleep(0.5)
+
+
+def _remove(path: Path) -> None:
+    if path.is_dir():
+        shutil.rmtree(path)
+    elif path.exists():
+        path.unlink()
+
+
+def replace(new: Path, home: Path, tries: int = 20) -> None:
+    """Puts the release in new into home in place of the old one, all or nothing. Only PARTS are touched."""
+    for part in PARTS:                       # a replacement cut off earlier: give the old files back first
+        aside = home / f".old-{part}"
+        if aside.exists() and not (home / part).exists():
+            os.replace(aside, home / part)
+        elif aside.exists():
+            _remove(aside)
+    if not (home / EXE).is_file():
+        raise AppError(f"TempestHome was not found in {home}.")
+    if not (new / EXE).is_file() or not (new / "_internal").is_dir():
+        raise AppError("The new version is incomplete.")
+    aside_parts: list[str] = []
+    try:
+        for part in PARTS:
+            if (home / part).exists():
+                _patiently(lambda p=part: os.replace(home / p, home / f".old-{p}"), tries)
+                aside_parts.append(part)
+        for part in PARTS:
+            source = new / part
+            if source.is_dir():
+                shutil.copytree(source, home / part)
+            elif source.is_file():
+                shutil.copy2(source, home / part)
+    except BaseException:
+        for part in PARTS:                   # whatever is there now is new: the old files were all set aside
+            if part in aside_parts or (new / part).exists():
+                try:
+                    _remove(home / part)
+                except OSError:
+                    log.warning("The new %s could not be removed from %s", part, home)
+        for part in aside_parts:
+            os.replace(home / f".old-{part}", home / part)
+        raise
+    for part in aside_parts:
+        try:
+            _remove(home / f".old-{part}")
+        except OSError:
+            log.warning("The old %s could not be removed from %s", part, home)
+
+
+def run_update(home: Path) -> None:
+    """The unpacked new version's half: put itself into home, then start TempestHome there again."""
+    new = Path(sys.executable).parent
+    try:
+        replace(new, home)
+        log.info("Updated %s from %s", home, new)
+        result = [UPDATED_FROM, str(new.parent)]
+    except Exception:
+        log.exception("The update could not be put in place; the old version stays")
+        result = [UPDATE_FAILED]
+    try:
+        _launch(home, *result)
+    except OSError:
+        log.exception("TempestHome could not be started again after the update")
+
+
+def remove_update(staging: Path, expected: Path) -> None:
+    """Removes the folder the new version was unpacked into, but only the one Home itself uses for that."""
+    if not same(staging, expected):
+        return
+    for _ in range(20):
+        shutil.rmtree(staging, ignore_errors=True)
+        if not staging.exists():
+            return
+        time.sleep(0.5)
+    log.warning("The update folder %s could not be removed", staging)
 
 
 def option(args: list[str], name: str) -> str | None:

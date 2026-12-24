@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+**New**
+
+- TempestHome updates itself. At the start it asks GitHub whether there is a new version (switch this off in Settings →
+  About) and then shows **Update to …** in the side bar, in Settings → About and in its own row on the Applications
+  page. The download is checked against GitHub's checksum; TempestHome restarts once and stays in its folder, and the old
+  version is put back if anything fails. From this version on, updates no longer need a new download by hand
+
+**Fixed**
+
+- Applications: after **Check GitHub**, Update buttons stay while you are on the page, also after installing or
+  updating another app
+
 ## 1.8.0
 
 **New**

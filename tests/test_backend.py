@@ -426,6 +426,79 @@ class ProgramsFolderTest(Base):
             pass
 
 
+class HomeUpdateTest(Base):
+    """TempestHome updating itself: the check, and the download up to the hand-over (system/relocate.py)."""
+
+    def setUp(self):
+        super().setUp()
+        import tempesthome.api as api_module
+        self.module = api_module
+        self.home = Path(tempfile.mkdtemp(dir=TMP)) / "TempestHome"
+        self.home.mkdir()
+        real_home, real_start = api_module.home_dir, api_module.relocate.start_update
+        self.addCleanup(setattr, api_module, "home_dir", real_home)
+        self.addCleanup(setattr, api_module.relocate, "start_update", real_start)
+        self.started = []
+        api_module.relocate.start_update = lambda new, home: self.started.append((new, home))
+
+    def github(self, version):
+        data = make_zip({"TempestHome/TempestHome.exe": b"MZ new", "TempestHome/_internal/base.dll": b"dll",
+                         "TempestHome/LICENSE": b"GPL"})
+        r = release("TempestHome", version, data)
+        return FakeGitHub({"TempestHome": [r]}, {r["assets"][0]["browser_download_url"]: data})
+
+    def test_check_asks_once_and_only_when_allowed(self):
+        gh = self.github("99.0.0")
+        api = self.api(gh)
+        status = api.home_update_status()                      # run from source: no automatic check
+        self.assertFalse(status["possible"])
+        self.assertEqual(gh.calls, [])
+        self.module.home_dir = lambda: self.home
+        api._settings.set("update_check", False)
+        api.home_update_status()
+        self.assertEqual(gh.calls, [])                         # switched off
+        api._settings.set("update_check", True)
+        status = api.home_update_status()
+        self.assertTrue(status["update"])
+        self.assertEqual(status["latest"]["version"], "99.0.0")
+        api.home_update_status()
+        self.assertEqual(len(gh.calls), 1)                     # once per start
+        api.home_update_status(fresh=True)
+        self.assertEqual(len(gh.calls), 2)                     # the button always asks
+
+    def test_older_or_same_version_is_no_update(self):
+        from tempesthome import __version__
+        api = self.api(self.github(__version__))
+        self.assertFalse(api.home_update_status(fresh=True)["update"])
+        with self.assertRaises(AppError):
+            self.module.home_dir = lambda: self.home
+            api.home_update()
+
+    def test_update_downloads_unpacks_and_hands_over(self):
+        self.module.home_dir = lambda: self.home
+        api = self.api(self.github("99.0.0"))
+        api.home_update_status(fresh=True)
+        api.home_update()
+        for _ in range(200):
+            job = api.home_update_job()
+            if job["state"] in ("done", "failed"):
+                break
+            time.sleep(0.02)
+        self.assertEqual(job["state"], "done", job["error"])
+        new = self.dir / "update" / "TempestHome"
+        self.assertEqual((new / "TempestHome.exe").read_bytes(), b"MZ new")
+        self.assertEqual(self.started, [(new, self.home)])
+        self.assertFalse(list((self.dir / "downloads").glob("*.zip")))    # the download is not kept
+        with self.assertRaises(AppError):
+            api.app_install("tempesthome")                    # Home is never installed like an app
+
+    def test_update_notes_are_told_once(self):
+        api = self.api()
+        api._update_note = "updated"
+        self.assertEqual(api.boot()["updateNote"], "updated")
+        self.assertIsNone(api.boot()["updateNote"])
+
+
 class ThemesTest(Base):
     def test_theme_manager_state_and_overrides(self):
         api = self.api()

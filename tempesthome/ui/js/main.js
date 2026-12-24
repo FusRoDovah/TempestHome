@@ -3,6 +3,7 @@
 import { call } from './api.js';
 import { fill, h, icon, toast } from './dom.js';
 import { applyTheme, clearThemeListeners, onThemeChange } from './theme.js';
+import { checkHomeUpdate, homeUpdate, updateHome } from './update.js';
 import { setup } from './pages/setup.js';
 import { dashboard } from './pages/dashboard.js';
 import { apps } from './pages/apps.js';
@@ -47,6 +48,11 @@ function navigation(active) {
   document.getElementById('nav-tools').replaceChildren(...TOOLS.map(link));
   const optional = app.boot.modules.filter((m) => !m.core);
   const on = optional.filter((m) => m.enabled).length;
+  const update = homeUpdate.status;
+  document.getElementById('update').replaceChildren(...(update?.update && update.possible
+    ? [h('button', { type: 'button', class: 'update-hint', onclick: updateHome, title: `TempestHome ${update.latest.version} is available` },
+      icon('upgrade'), h('span', {}, 'Update to ', h('strong', {}, update.latest.version)))]
+    : []));
   document.getElementById('state').replaceChildren(
     h('div', {}, 'Active modules: ', h('strong', {}, `${on} / ${optional.length}`)),
     h('div', { class: 'faint' }, 'Local data · Sync off'));
@@ -117,11 +123,24 @@ async function start() {
       location.hash = '#/dashboard';
       await show();
       toast('TempestHome is ready.');
+      afterStart();
     });
     return;
   }
   document.getElementById('shell').hidden = false;
   await show();
+  afterStart();
+}
+
+/** After the first page: say how the last update went, and look for a new version (once, as Settings allow). */
+function afterStart() {
+  const note = app.boot.updateNote;
+  if (note === 'updated') toast(`TempestHome was updated to ${app.boot.version}.`);
+  if (note === 'failed') toast(`The update could not be installed, so TempestHome stays at ${app.boot.version}. The log file in the data folder has the details.`, true);
+  homeUpdate.listeners.add(() => navigation(page()));
+  checkHomeUpdate().then((status) => {
+    if (status?.update && status.possible) toast(`TempestHome ${status.latest.version} is available. Update it from the side bar.`);
+  });
 }
 
 // Python calls this when a reminder, task or appointment is due (the Windows notification is shown too).

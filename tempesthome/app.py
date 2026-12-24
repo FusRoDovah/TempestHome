@@ -41,6 +41,11 @@ def main() -> None:
     after = relocate.option(args, relocate.AFTER)
     if after and after.isdigit():
         relocate.wait_for(int(after))
+    update_into = relocate.option(args, relocate.UPDATE_INTO)
+    if update_into:                                                # the unpacked new version: no window
+        _setup_logging()
+        relocate.run_update(Path(update_into))
+        return
     if not single_instance.acquire():
         if not hidden:
             single_instance.bring_to_front()
@@ -131,6 +136,13 @@ def main() -> None:
     home = paths.home_dir()
     if moved_from and home is not None:
         threading.Thread(target=relocate.finish, args=(Path(moved_from), home), daemon=True, name="finish move").start()
+    updated_from = relocate.option(args, relocate.UPDATED_FROM)
+    if updated_from:
+        api._update_note = "updated"
+        threading.Thread(target=relocate.remove_update, args=(Path(updated_from), api._update_folder()), daemon=True,
+                         name="remove update").start()
+    elif relocate.UPDATE_FAILED in args:
+        api._update_note = "failed"
     window = webview.create_window(APP_NAME, server.url, width=1400, height=920, min_size=(980, 640),
                                    background_color="#080F11", text_select=True, hidden=hidden and not desk.wanted())
 

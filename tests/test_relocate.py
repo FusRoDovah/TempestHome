@@ -92,6 +92,74 @@ class RelocateTest(unittest.TestCase):
         self.assertIsNone(relocate.option(["--after"], relocate.AFTER))
         relocate.wait_for(2 ** 30)                            # no such process: returns at once
 
+    # updating ------------------------------------------------------------------------------------------
+    def new_version(self):
+        new = self.tmp / "update" / "TempestHome"
+        (new / "_internal").mkdir(parents=True)
+        (new / relocate.EXE).write_bytes(b"MZ new")
+        (new / "_internal" / "base.dll").write_bytes(b"new dll")
+        (new / "LICENSE").write_text("GPL new")
+        return new
+
+    def test_update_replaces_only_the_release(self):
+        new = self.new_version()
+        relocate.replace(new, self.home)
+        self.assertEqual((self.home / relocate.EXE).read_bytes(), b"MZ new")
+        self.assertTrue((self.home / "_internal" / "base.dll").is_file())
+        self.assertFalse((self.home / "_internal" / "tempesthome").exists())     # old files gone
+        self.assertFalse((self.home / "licenses").exists())                       # not in the new release
+        self.assertEqual((self.home / "holiday.jpg").read_bytes(), b"photo")
+        self.assertFalse([p for p in self.home.iterdir() if p.name.startswith(".old-")])
+
+    def test_a_failed_update_puts_the_old_version_back(self):
+        new = self.new_version()
+        real = shutil.copy2
+
+        def failing(src, dst, *a, **k):
+            if Path(src).name == "LICENSE":
+                raise OSError(28, "disk full")
+            return real(src, dst, *a, **k)
+        shutil.copy2 = failing
+        try:
+            with self.assertRaises(OSError):
+                relocate.replace(new, self.home)
+        finally:
+            shutil.copy2 = real
+        self.assertEqual((self.home / relocate.EXE).read_bytes(), b"MZ home")
+        self.assertTrue((self.home / "_internal" / "tempesthome" / "lib.pyd").is_file())
+        self.assertEqual((self.home / "LICENSE").read_text(), "GPL")
+        self.assertFalse([p for p in self.home.iterdir() if p.name.startswith(".old-")])
+
+    def test_an_interrupted_update_is_put_back_first(self):
+        os.replace(self.home / relocate.EXE, self.home / f".old-{relocate.EXE}")     # cut off after setting aside
+        relocate.replace(self.new_version(), self.home)
+        self.assertEqual((self.home / relocate.EXE).read_bytes(), b"MZ new")
+
+    def test_only_its_own_update_folder_is_removed(self):
+        other = self.tmp / "Other"
+        other.mkdir()
+        relocate.remove_update(other, self.tmp / "update")
+        self.assertTrue(other.is_dir())
+        self.new_version()
+        relocate.remove_update(self.tmp / "update", self.tmp / "update")
+        self.assertFalse((self.tmp / "update").exists())
+
+    def test_unpack_checks_the_zip(self):
+        import io
+        import zipfile
+        good, bad = io.BytesIO(), io.BytesIO()
+        with zipfile.ZipFile(good, "w") as z:
+            z.writestr("TempestHome/TempestHome.exe", b"MZ")
+        with zipfile.ZipFile(bad, "w") as z:
+            z.writestr("TempestHome/TempestHome.exe", b"MZ")
+            z.writestr("../evil.dll", b"x")
+        (self.tmp / "good.zip").write_bytes(good.getvalue())
+        (self.tmp / "bad.zip").write_bytes(bad.getvalue())
+        self.assertEqual(relocate.unpack(self.tmp / "good.zip", self.tmp / "update"), self.tmp / "update" / "TempestHome")
+        with self.assertRaises(AppError):
+            relocate.unpack(self.tmp / "bad.zip", self.tmp / "update2")
+        self.assertFalse((self.tmp / "update2").exists())
+
     @unittest.skipUnless(sys.platform == "win32", "Windows shortcuts")
     def test_shortcuts_follow(self):
         links = self.tmp / "Desktop"
