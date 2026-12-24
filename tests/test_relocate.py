@@ -96,7 +96,15 @@ class RelocateTest(unittest.TestCase):
     def test_shortcuts_follow(self):
         links = self.tmp / "Desktop"
         links.mkdir()
-        old_exe, new_exe = self.home / relocate.EXE, self.new / "TempestHome" / relocate.EXE
+        long_folder = release(self.tmp / "A folder with a long name")
+        old_exe, new_exe = long_folder / relocate.EXE, self.new / "TempestHome" / relocate.EXE
+        relocate.copy(long_folder, new_exe.parent)
+        import ctypes
+        buffer = ctypes.create_unicode_buffer(32768)
+        if ctypes.windll.kernel32.GetShortPathNameW(str(old_exe), buffer, len(buffer)):
+            short_exe = Path(buffer.value)             # as tempfile may give it on some computers (RUNNER~1)
+        else:
+            short_exe = old_exe
 
         def make(name, target):
             env = {**os.environ, "LINK": str(links / name), "TARGET": str(target)}
@@ -110,7 +118,7 @@ class RelocateTest(unittest.TestCase):
                                   env=env, check=True, capture_output=True, text=True).stdout.strip()
         make("TempestHome.lnk", old_exe)
         make("Other.lnk", self.home / "holiday.jpg")
-        self.assertEqual(relocate.update_shortcuts(old_exe, new_exe, [links, self.tmp / "missing"]), 1)
+        self.assertEqual(relocate.update_shortcuts(short_exe, new_exe, [links, self.tmp / "missing"]), 1)
         self.assertEqual(Path(target_of("TempestHome.lnk")), new_exe)
         self.assertEqual(Path(target_of("Other.lnk")), self.home / "holiday.jpg")
 

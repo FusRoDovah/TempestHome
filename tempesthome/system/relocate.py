@@ -164,10 +164,22 @@ def shortcut_folders() -> list[Path]:
     return found
 
 
+def long_path(path: Path) -> Path:
+    """The path with every 8.3 short name (C:\\Users\\RUNNER~1) written out, as shortcuts store it.
+    Only works while the file exists."""
+    if sys.platform != "win32":
+        return path
+    buffer = ctypes.create_unicode_buffer(32768)
+    length = ctypes.windll.kernel32.GetLongPathNameW(str(path), buffer, len(buffer))
+    return Path(buffer.value) if 0 < length < len(buffer) else path
+
+
 def update_shortcuts(old_exe: Path, new_exe: Path, folders: list[Path]) -> int:
-    """Points the user's shortcuts to the old program at the new one. Returns how many were changed."""
+    """Points the user's shortcuts to the old program at the new one. Returns how many were changed.
+    Called while both programs still exist, so that their full long paths can be compared."""
     if sys.platform != "win32":
         return 0
+    old_exe, new_exe = long_path(old_exe), long_path(new_exe)
     env = {**os.environ, "TEMPESTHOME_OLD_EXE": str(old_exe), "TEMPESTHOME_NEW_EXE": str(new_exe),
            "TEMPESTHOME_LINK_FOLDERS": "|".join(str(f) for f in folders)}
     try:
@@ -182,6 +194,6 @@ def update_shortcuts(old_exe: Path, new_exe: Path, folders: list[Path]) -> int:
 
 def finish(old: Path, home: Path) -> None:
     """The new copy's half: tidy up after the old one."""
-    removed = remove_old(old, home)
     changed = update_shortcuts(old / EXE, home / EXE, shortcut_folders())
+    removed = remove_old(old, home)
     log.info("Moved from %s to %s (old files removed: %s, shortcuts updated: %d)", old, home, removed, changed)
