@@ -507,12 +507,8 @@ class ThemesTest(Base):
         self.assertEqual(len(state["themes"]), 12)
         home = next(a for a in state["apps"] if a["id"] == "tempesthome")
         self.assertEqual((home["theme"], home["compat"]["status"]), ("ultrakill", "full"))
-        dl = next(a for a in state["apps"] if a["id"] == "tempestdl")
-        self.assertEqual(dl["compat"]["status"], "partial")  # colours and fonts, not the background art
-        player = next(a for a in state["apps"] if a["id"] == "tempestplayer")
-        self.assertEqual(player["compat"]["status"], "partial")  # colours and fonts
-        read = next(a for a in state["apps"] if a["id"] == "tempestread")
-        self.assertEqual(read["compat"]["status"], "full")  # TempestRead shows every part of a theme
+        # every Tempest app shows every part of a theme
+        self.assertEqual({a["id"]: a["compat"]["status"] for a in state["apps"]}, {a["id"]: "full" for a in state["apps"]})
         state = api.theme_app("tempestdl", "skyrim")
         dl = next(a for a in state["apps"] if a["id"] == "tempestdl")
         self.assertEqual((dl["theme"], dl["follows"]), ("skyrim", False))

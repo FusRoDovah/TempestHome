@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.10.2
+
+**Changed**
+
+- Themes: all twelve built-in themes are now shown as fully supported by every Tempest app. TempestDL 1.5.0, TempestEdit
+  1.6.0, TempestWatch 1.8.0 and TempestPlayer 0.10.0 follow a theme's corners and borders too, so update them
+  first (tempest-themes 0.2.8)
+
 ## 1.10.1
 
 **Fixed**
