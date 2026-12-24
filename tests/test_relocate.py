@@ -119,8 +119,9 @@ class RelocateTest(unittest.TestCase):
         make("TempestHome.lnk", old_exe)
         make("Other.lnk", self.home / "holiday.jpg")
         self.assertEqual(relocate.update_shortcuts(short_exe, new_exe, [links, self.tmp / "missing"]), 1)
-        self.assertEqual(Path(target_of("TempestHome.lnk")), new_exe)
-        self.assertEqual(Path(target_of("Other.lnk")), self.home / "holiday.jpg")
+        same_file = relocate.long_path                       # the temporary folder itself may be a short name
+        self.assertEqual(same_file(Path(target_of("TempestHome.lnk"))), same_file(new_exe))
+        self.assertEqual(same_file(Path(target_of("Other.lnk"))), same_file(self.home / "holiday.jpg"))
 
 
 if __name__ == "__main__":
