@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+**Fixed**
+
+- Settings: the buttons of a line stay together instead of breaking unevenly when the window is narrow
+
 ## 1.10.0
 
 **New**

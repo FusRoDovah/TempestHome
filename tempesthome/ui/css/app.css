@@ -76,6 +76,9 @@ p.mono, dd.mono { overflow-wrap: anywhere; }
 .grid.four { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
 .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .spread { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+/* A setting with several buttons: they stay together, and move below the label as a group when both do not fit. */
+.setting-line:has(> .row:last-child) { flex-wrap: wrap; row-gap: 6px; }
+.setting-line > .row:last-child { margin-left: auto; justify-content: flex-end; }
 .stack { display: flex; flex-direction: column; gap: 12px; }
 .muted-box { padding: 12px; border-radius: var(--t-radius-md); background: var(--t-surface-low); border: 1px dashed rgb(var(--t-outline-rgb) / 0.45); }
 

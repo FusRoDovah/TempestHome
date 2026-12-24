@@ -57,7 +57,7 @@ export async function settings(view) {
   }
 
   function line(label, control, hint) {
-    return h('div', { class: 'stack', style: { gap: '6px' } }, h('div', { class: 'spread' }, h('span', {}, label), control), hint && h('p', { class: 'mono faint' }, hint));
+    return h('div', { class: 'stack', style: { gap: '6px' } }, h('div', { class: 'spread setting-line' }, h('span', {}, label), control), hint && h('p', { class: 'mono faint' }, hint));
   }
 
   const on = (id) => boot.modules.some((m) => m.id === id && m.enabled);
