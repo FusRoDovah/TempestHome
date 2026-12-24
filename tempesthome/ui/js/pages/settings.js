@@ -153,7 +153,9 @@ export async function settings(view) {
         line('Start with Windows', switchButton(boot.autostart.on, '', async (v) => {
           const on = await attempt(() => call('set_autostart', { on: v }));
           if (on !== undefined) { boot.autostart.on = on; draw(); toast(on ? 'TempestHome starts with Windows.' : 'TempestHome no longer starts with Windows.'); }
-        }, !boot.autostart.possible), boot.autostart.possible ? 'Starts quietly in the taskbar.' : 'Available in the installed program, not when run from source.')),
+        }, !boot.autostart.possible), boot.autostart.possible ? 'Starts quietly in the taskbar.' : 'Available in the installed program, not when run from source.'),
+        line('Show in the Start menu and Windows search', switchButton(s.start_menu, '', (v) => set('start_menu', v)),
+          'TempestHome and the Tempest apps it installed. Switch this off before deleting TempestHome by hand, so that no entries stay behind.')),
       section('Appearance', 'palette',
         line('Animated theme backgrounds', switchButton(s.motion, '', (v) => set('motion', v)), 'Windows’ “reduce motion” setting also stops them.'),
         h('a', { class: 'btn', href: '#/themes' }, icon('palette'), 'Open Theme Manager')),

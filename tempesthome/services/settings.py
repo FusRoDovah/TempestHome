@@ -34,6 +34,7 @@ DEFAULTS: dict[str, Any] = {
     "desktop_mode": False,                # the whole window as the Windows desktop (system/desktop.py)
     "desktop_screen": 0,                  # 0 = the main screen
     "update_check": True,                 # ask GitHub at the start whether TempestHome has a new version
+    "start_menu": True,                   # Start menu entries, for Windows search (system/startmenu.py)
 }
 CHOICES: dict[str, tuple[Any, ...]] = {
     "date_format": ("weekday-day-month", "weekday-month-day", "iso"),

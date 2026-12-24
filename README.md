@@ -8,6 +8,8 @@ The optional hub for the Tempest apps. It manages themes for every Tempest app, 
 
 Download the ZIP file of the [latest release](https://github.com/FusRoDovah/TempestHome/releases/latest), unpack it anywhere and start `TempestHome.exe`. It needs no Python and no installation; Windows 10 or 11 (64-bit). From 1.9.0 on, TempestHome updates itself: when GitHub has a new version, the side bar shows **Update to …** (also in Settings → About and on the Applications page). The download is checked against GitHub's SHA-256, then TempestHome restarts once and puts the new version into its own folder, so shortcuts and Start with Windows keep working; if anything fails, the old version is put back. Older versions: replace the folder with the new one. Your data is kept elsewhere (see below), so nothing is lost. To move TempestHome later, use Settings → Data → **Move…** (or **Move to the apps**, next to the Tempest apps): it copies its own files to `<folder>\TempestHome`, starts again from there and removes the old copy. Only the release's files are moved and removed, never anything else in the old folder. Start with Windows and shortcuts to it on the desktop, in the Start menu and on the taskbar follow.
 
+TempestHome and the apps it installed get entries in your own Start menu (folder “Tempest”), so Windows search finds them. TempestHome only changes entries it made itself, and an entry you delete stays away. **Settings → Startup & taskbar → Show in the Start menu and Windows search** removes them all; switch it off (and Start with Windows too) before you delete TempestHome's folder by hand.
+
 ## Run from source
 
 Requires Windows and Python 3.12 or newer.

@@ -41,6 +41,7 @@ from tempesthome.services.vrcget import VrcGet
 from tempesthome.services.widgets import Widgets
 from tempesthome.storage.database import Database
 from tempesthome.system import autostart, desktop, relocate
+from tempesthome.system.startmenu import StartMenu
 
 log = logging.getLogger(__name__)
 
@@ -70,7 +71,8 @@ class Api:
                  choose_folder: Callable[[], str | None] | None = None,
                  launcher: Launcher | None = None,
                  vrchat: VRChatProjects | None = None,
-                 vrcget: VrcGet | None = None) -> None:
+                 vrcget: VrcGet | None = None,
+                 start_menu: StartMenu | None = None) -> None:
         self._folder = folder
         use_programs_dir(programs_folder.load(folder))
         self._programs_target: Path | None = None      # chosen in programs_folder_choose, moved to in programs_folder_move
@@ -106,9 +108,34 @@ class Api:
         self._theme_stamp = 0
         self._watcher: ConfigWatcher | None = None
         self._stop = threading.Event()
+        self._start_menu = start_menu                  # None: the Start menu is left alone (tests, copies with other data)
 
     def _installed(self, app_id: str, exe: Path, version: str) -> None:
         self._apps.record(app_id, exe, version, "installed")
+        self._sync_start_menu()
+
+    def _sync_start_menu(self) -> bool:
+        """Start menu entries for what TempestHome installed, and for itself. False when that failed, which
+        never stops anything else: it is tried again at the next start."""
+        if self._start_menu is None:
+            return True
+        try:
+            wanted, keep = {}, ()
+            if self._settings.get("start_menu"):
+                for app in self._apps.installed():
+                    exe = Path(app["path"])
+                    if app["managed"] or programs_folder.same(exe.parent, programs_dir() / app["name"]):
+                        wanted[app["name"]] = (exe, app["description"])
+                home = home_dir()
+                if home is not None:
+                    wanted[HOME.name] = (home / HOME.exe, HOME.description)
+                else:
+                    keep = (HOME.name,)      # run from source: the entry belongs to the installed program
+            self._start_menu.sync(wanted, keep)
+            return True
+        except Exception:  # noqa: BLE001
+            log.exception("The Start menu entries could not be updated")
+            return False
 
     def _start(self, on_theme: Callable[[], None] | None = None,
                on_notice: Callable[[dict], None] | None = None,
@@ -125,6 +152,7 @@ class Api:
         self._notice = on_notice
         self._on_desktop = on_desktop
         self._on_quit = on_quit
+        threading.Thread(target=self._sync_start_menu, daemon=True, name="start menu").start()
         if on_notice:
             threading.Thread(target=self._announce, args=(on_notice,), daemon=True, name="notices").start()
 
@@ -197,6 +225,9 @@ class Api:
         values = self._settings.set(key, value)
         if key.startswith("desktop_") and getattr(self, "_on_desktop", None):
             self._on_desktop()
+        if key == "start_menu" and not self._sync_start_menu():
+            self._settings.set(key, not value)
+            raise AppError("The Start menu could not be changed. The log file in the data folder has the details.")
         return values
 
     # desktop mode --------------------------------------------------------------------------------------
@@ -257,6 +288,7 @@ class Api:
                 raise AppError("The new folder could not be remembered, so the apps were moved back.") from problem
             use_programs_dir(None if default else target)
             programs_folder.update_paths(self._db, current, target, names)
+        self._sync_start_menu()
         log.info("Tempest apps moved from %s to %s (%s)", current, target, ", ".join(names) or "nothing installed")
         return {"folders": self._folders(), "moved": names}
 
@@ -369,6 +401,7 @@ class Api:
             return None
         result = self._data.restore(chosen)
         self._modules = Modules(self._db)   # modules a newer version knows are added again
+        self._sync_start_menu()
         return {**result, "boot": self.boot()}
 
     def data_export(self) -> dict[str, Any] | None:
@@ -381,6 +414,7 @@ class Api:
             return None
         result = self._data.import_(chosen)
         self._modules = Modules(self._db)
+        self._sync_start_menu()
         return {**result, "boot": self.boot()}
 
     def data_copies(self) -> list[dict]:
@@ -963,10 +997,13 @@ class Api:
         if not chosen:
             return self.apps()
         self._apps.locate(app, chosen)
+        self._sync_start_menu()
         return self.apps()
 
     def app_forget(self, app: str) -> list[dict]:
-        return self._apps.forget(app)
+        out = self._apps.forget(app)
+        self._sync_start_menu()
+        return out
 
     def app_uninstall(self, app: str) -> list[dict]:
         status = next((a for a in self._apps.status() if a["id"] == app), None)
@@ -974,6 +1011,7 @@ class Api:
             raise AppError("Only apps installed by TempestHome can be removed here.")
         self._installer.uninstall(app, Path(status["path"]))
         self._apps.forget(app)
+        self._sync_start_menu()
         return self.apps()
 
     # themes ----------------------------------------------------------------------------------------

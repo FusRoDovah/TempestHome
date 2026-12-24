@@ -62,6 +62,7 @@ def main() -> None:
     from tempesthome.api import Api
     from tempesthome.server import Server
     from tempesthome.system.desktop import Desktop
+    from tempesthome.system.startmenu import StartMenu
 
     window: Any = None
 
@@ -90,8 +91,10 @@ def main() -> None:
         chosen = window.create_file_dialog(webview.FileDialog.SAVE, save_filename=name)
         return (chosen if isinstance(chosen, str) else chosen[0]) if chosen else None
 
+    test_copy = bool(os.environ.get("TEMPESTHOME_HOME"))      # a copy with other data leaves Windows' settings alone
     try:
-        api = Api(paths.data_dir(), choose_file=choose_file, save_file=save_file, choose_folder=choose_folder)
+        api = Api(paths.data_dir(), choose_file=choose_file, save_file=save_file, choose_folder=choose_folder,
+                  start_menu=None if test_copy else StartMenu(paths.data_dir()))
     except AppError as problem:
         _message(str(problem))
         return
@@ -153,7 +156,7 @@ def main() -> None:
     window.events.shown += shown
     window.events.closed += desk.close
     single_instance.on_call(tray.show)
-    if not os.environ.get("TEMPESTHOME_HOME"):  # a copy with other data is only a test
+    if not test_copy:
         try:
             autostart.repair()
         except OSError:

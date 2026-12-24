@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+**New**
+
+- TempestHome and the Tempest apps it installed appear in the Start menu and in Windows search. Entries come and go with
+  the apps, follow when you move them, and are added at the next start for what is installed already. Switch them off in
+  Settings → Startup & taskbar
+
 ## 1.9.0
 
 **New**
