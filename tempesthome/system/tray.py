@@ -123,6 +123,13 @@ class Tray:
         if page:
             self._open_page(page)
 
+    def quit(self) -> bool:
+        """Ends TempestHome from another thread. False if the window was never shown (nothing to close yet)."""
+        if self._form is None:
+            return False
+        self._run(self._quit)
+        return True
+
     def _quit(self) -> None:
         self._quitting = True
         self._form.Close()

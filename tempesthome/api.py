@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import shutil
 import subprocess
 import sys
 import threading
@@ -39,7 +40,7 @@ from tempesthome.services.vrchat import VRChatProjects
 from tempesthome.services.vrcget import VrcGet
 from tempesthome.services.widgets import Widgets
 from tempesthome.storage.database import Database
-from tempesthome.system import autostart, desktop
+from tempesthome.system import autostart, desktop, relocate
 
 log = logging.getLogger(__name__)
 
@@ -73,6 +74,7 @@ class Api:
         self._folder = folder
         use_programs_dir(programs_folder.load(folder))
         self._programs_target: Path | None = None      # chosen in programs_folder_choose, moved to in programs_folder_move
+        self._home_target: Path | None = None          # chosen in home_move_choose, moved to in home_move
         self._db = Database(folder / "home.db")
         self._settings = Settings(self._db)
         self._modules = Modules(self._db)
@@ -105,7 +107,8 @@ class Api:
 
     def _start(self, on_theme: Callable[[], None] | None = None,
                on_notice: Callable[[dict], None] | None = None,
-               on_desktop: Callable[[], None] | None = None) -> None:
+               on_desktop: Callable[[], None] | None = None,
+               on_quit: Callable[[], None] | None = None) -> None:
         """Watch the shared theme config, so changes made in any Tempest app show up here at once,
         and announce due reminders, tasks and appointments."""
         def changed(_resolved) -> None:
@@ -116,6 +119,7 @@ class Api:
         self._watcher.start()
         self._notice = on_notice
         self._on_desktop = on_desktop
+        self._on_quit = on_quit
         if on_notice:
             threading.Thread(target=self._announce, args=(on_notice,), daemon=True, name="notices").start()
 
@@ -162,7 +166,9 @@ class Api:
     def _folders(self) -> dict[str, Any]:
         return {"data": str(self._folder), "programs": str(programs_dir()), "themes": str(self._themes.store.root),
                 "programsDefault": str(default_programs_dir()),
-                "programsChosen": not programs_folder.same(programs_dir(), default_programs_dir())}
+                "programsChosen": not programs_folder.same(programs_dir(), default_programs_dir()),
+                "home": str(home_dir()) if home_dir() else None,
+                "homeWithApps": bool(home_dir() and programs_folder.same(home_dir(), programs_dir() / APP_NAME))}
 
     def theme_current(self) -> dict[str, Any]:
         return {**self._themes.current(), "themeStamp": self._theme_stamp}
@@ -194,7 +200,7 @@ class Api:
         return autostart.is_on()
 
     def open_folder(self, which: str) -> None:
-        folders = {"data": self._folder, "programs": programs_dir(), "themes": self._themes.store.root}
+        folders = {"data": self._folder, "programs": programs_dir(), "themes": self._themes.store.root, "home": home_dir()}
         folder = folders.get(which)
         if folder is None:
             raise AppError("Unknown folder")
@@ -243,6 +249,46 @@ class Api:
             programs_folder.update_paths(self._db, current, target, names)
         log.info("Tempest apps moved from %s to %s (%s)", current, target, ", ".join(names) or "nothing installed")
         return {"folders": self._folders(), "moved": names}
+
+    # where TempestHome itself is ---------------------------------------------------------------------------
+    def home_move_choose(self, apps: bool = False) -> dict[str, Any] | None:
+        """Step one of moving TempestHome: a folder (or the Tempest apps folder) is chosen and checked."""
+        home = home_dir()
+        if home is None:
+            raise AppError("Moving TempestHome works in the finished program, not when run from source.")
+        if apps:
+            folder = programs_dir()
+            try:
+                folder.mkdir(parents=True, exist_ok=True)
+            except OSError as problem:
+                raise AppError(f"The folder {folder} could not be created.") from problem
+        else:
+            if self._choose_folder is None:
+                raise AppError("Choosing folders is not possible here")
+            chosen = self._choose_folder()
+            if not chosen:
+                return None
+            folder = Path(chosen)
+        self._home_target = relocate.check(folder, home, self._folder, programs_dir())
+        return {"path": str(self._home_target)}
+
+    def home_move(self) -> dict[str, Any]:
+        """Step two: copies TempestHome there and starts the copy, which removes this one once it has ended."""
+        target, self._home_target = self._home_target, None
+        home = home_dir()
+        if target is None or home is None:
+            raise AppError("Choose the folder first")
+        relocate.check(target.parent, home, self._folder, programs_dir())
+        relocate.copy(home, target)
+        try:
+            relocate.start(target, home)
+        except OSError as problem:
+            shutil.rmtree(target, ignore_errors=True)
+            raise AppError("The moved TempestHome could not be started, so it stays where it is.") from problem
+        log.info("Moving to %s; the new copy takes over", target)
+        if self._on_quit:
+            threading.Timer(0.8, self._on_quit).start()     # after this answer has reached the window
+        return {"path": str(target)}
 
     # data: backup, restore, export, import ----------------------------------------------------------
     def data_backup(self) -> dict[str, Any] | None:

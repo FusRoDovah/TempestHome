@@ -30,3 +30,23 @@ export async function changeProgramsFolder(useDefault = false) {
   toast(done.moved.length ? `${names(done.moved)} moved to ${done.folders.programs}.` : `Tempest apps are installed in ${done.folders.programs} from now on.`);
   return done.folders;
 }
+
+/** Moves TempestHome itself (system/relocate.py): to the Tempest apps folder, or to a folder the user picks.
+ *  On success the window closes and the moved copy opens. */
+export async function moveHome(withApps = false) {
+  const plan = await attempt(() => call('home_move_choose', { apps: withApps }));
+  if (!plan) return;
+  const ok = await confirmDialog({
+    title: 'Move TempestHome?',
+    body: [
+      h('p', { class: 'mono', style: { wordBreak: 'break-all' } }, plan.path),
+      h('p', { class: 'soft' }, 'TempestHome is copied there and starts again from its new folder. The old copy is removed afterwards. ',
+        'Start with Windows and your shortcuts to TempestHome on the desktop, in the Start menu and on the taskbar follow.'),
+      h('p', { class: 'mono faint' }, 'Your data, themes and installed apps are not touched.'),
+    ],
+    confirm: 'Move and restart',
+  });
+  if (!ok) return;
+  const done = await attempt(() => call('home_move'));
+  if (done) toast('TempestHome is starting from its new folder…');
+}

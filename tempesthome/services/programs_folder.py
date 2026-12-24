@@ -127,6 +127,27 @@ def installed_programs() -> list[tuple[str, Path]]:
     return list(found.values())
 
 
+def not_foreign(target: Path, registered: Callable[[], list[tuple[str, Path]]] | None = None) -> None:
+    """Refuses a folder that belongs to another program, as Windows lists them, or holds a program of its own."""
+    owner = next((name for name, folder in (registered or installed_programs)() if inside(target, folder)), None)
+    if owner:
+        raise AppError(f"This folder belongs to {owner}. Choose one that no other program uses.")
+    try:
+        program = next((f.name for f in target.glob("*.exe") if f.is_file()), None)
+    except OSError:
+        program = None
+    if program:
+        raise AppError(f"This folder holds a program of its own ({program}). Choose an empty folder or one meant for programs.")
+
+
+def writable(target: Path) -> None:
+    try:
+        with tempfile.TemporaryFile(dir=target):
+            pass
+    except OSError as problem:
+        raise AppError("TempestHome may not write to this folder. Choose one in your own user folder or on another drive.") from problem
+
+
 def check(target: Path, current: Path, data_folder: Path, home_folder: Path | None, default: bool = False,
           registered: Callable[[], list[tuple[str, Path]]] | None = None) -> None:
     """Refuses a folder the apps cannot or should not go to. The default folder is created if needed."""
@@ -139,8 +160,8 @@ def check(target: Path, current: Path, data_folder: Path, home_folder: Path | No
             raise AppError(f"This folder is inside {name}'s own folder. Choose another one.")
     if inside(target, data_folder) or inside(data_folder, target):
         raise AppError("TempestHome keeps its data there. Choose another folder.")
-    if home_folder is not None and (inside(target, home_folder) or inside(home_folder, target)):
-        raise AppError("TempestHome itself is installed there, and its updates replace that folder. Choose another one.")
+    if home_folder is not None and inside(target, home_folder):
+        raise AppError("This folder is inside TempestHome's own folder, which its updates replace. Choose another one.")
     if default:
         try:
             target.mkdir(parents=True, exist_ok=True)
@@ -149,20 +170,8 @@ def check(target: Path, current: Path, data_folder: Path, home_folder: Path | No
     elif not target.is_dir():
         raise AppError("The folder could not be found.")
     if not default:
-        owner = next((name for name, folder in (registered or installed_programs)() if inside(target, folder)), None)
-        if owner:
-            raise AppError(f"This folder belongs to {owner}. Choose one that no other program uses.")
-        try:
-            program = next((f.name for f in target.glob("*.exe") if f.is_file()), None)
-        except OSError:
-            program = None
-        if program:
-            raise AppError(f"This folder holds a program of its own ({program}). Choose an empty folder or one meant for programs.")
-    try:
-        with tempfile.TemporaryFile(dir=target):
-            pass
-    except OSError as problem:
-        raise AppError("TempestHome may not write to this folder. Choose one in your own user folder or on another drive.") from problem
+        not_foreign(target, registered)
+    writable(target)
     for name in present(current):
         if (target / name).exists():
             raise AppError(f"{target / name} exists already. Remove or rename it, or choose another folder.")

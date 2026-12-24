@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+**New**
+
+- Move TempestHome itself to another folder, or next to the Tempest apps, in Settings → Data. It starts again from the
+  new folder and removes the old copy; Start with Windows and your shortcuts to it follow. Only TempestHome's own files
+  are moved
+
 ## 1.7.0
 
 **New**

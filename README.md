@@ -6,7 +6,7 @@ The optional hub for the Tempest apps. It manages themes for every Tempest app, 
 
 ## Install
 
-Download the ZIP file of the [latest release](https://github.com/FusRoDovah/TempestHome/releases/latest), unpack it anywhere and start `TempestHome.exe`. It needs no Python and no installation; Windows 10 or 11 (64-bit). To update, replace the folder with the new one. Your data is kept elsewhere (see below), so nothing is lost.
+Download the ZIP file of the [latest release](https://github.com/FusRoDovah/TempestHome/releases/latest), unpack it anywhere and start `TempestHome.exe`. It needs no Python and no installation; Windows 10 or 11 (64-bit). To update, replace the folder with the new one. Your data is kept elsewhere (see below), so nothing is lost. To move TempestHome later, use Settings → Data → **Move…** (or **Move to the apps**, next to the Tempest apps): it copies its own files to `<folder>\TempestHome`, starts again from there and removes the old copy. Only the release's files are moved and removed, never anything else in the old folder. Start with Windows and shortcuts to it on the desktop, in the Start menu and on the taskbar follow.
 
 ## Run from source
 

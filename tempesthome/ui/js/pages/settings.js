@@ -2,7 +2,7 @@
 
 import { call } from '../api.js';
 import { attempt, confirmDialog, fill, h, icon, segmented, switchButton, toast } from '../dom.js';
-import { changeProgramsFolder } from '../folders.js';
+import { changeProgramsFolder, moveHome } from '../folders.js';
 import { formatDate, formatTime } from '../format.js';
 import { applyTheme } from '../theme.js';
 
@@ -193,6 +193,13 @@ export async function settings(view) {
           h('button', { class: 'btn small', onclick: () => moveApps(false) }, 'Change…'),
           h('button', { class: 'btn small', onclick: () => attempt(() => call('open_folder', { which: 'programs' })) }, 'Open')),
         `${boot.folders.programs} · Tempest apps and vrc-get that TempestHome installs go here. Changing it moves them.`),
+        boot.folders.home
+          ? line('TempestHome program', h('div', { class: 'row' },
+            !boot.folders.homeWithApps && h('button', { class: 'btn small ghost', onclick: () => moveHome(true), title: `Into ${boot.folders.programs}` }, 'Move to the apps'),
+            h('button', { class: 'btn small', onclick: () => moveHome(false) }, 'Move…'),
+            h('button', { class: 'btn small', onclick: () => attempt(() => call('open_folder', { which: 'home' })) }, 'Open')),
+          `${boot.folders.home} · Moving it restarts TempestHome from the new folder.`)
+          : line('TempestHome program', h('span', { class: 'mono faint' }, 'Run from source')),
         line('Shared Tempest themes', h('button', { class: 'btn small', onclick: () => attempt(() => call('open_folder', { which: 'themes' })) }, 'Open'), boot.folders.themes)),
       section('About', 'info',
         h('p', {}, `TempestHome ${boot.version} — the optional hub of the Tempest apps. Every Tempest app also works without it.`),

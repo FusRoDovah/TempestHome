@@ -9,12 +9,13 @@ import os
 import sys
 import threading
 from logging.handlers import RotatingFileHandler
+from pathlib import Path
 from typing import Any
 
 from tempesthome import APP_NAME, __version__
 from tempesthome.core import paths
 from tempesthome.core.errors import AppError
-from tempesthome.system import autostart, single_instance
+from tempesthome.system import autostart, relocate, single_instance
 from tempesthome.system.tray import Tray
 
 log = logging.getLogger("tempesthome")
@@ -34,7 +35,12 @@ def _message(text: str) -> None:
 
 
 def main() -> None:
-    hidden = autostart.OPTION in sys.argv[1:]
+    args = sys.argv[1:]
+    hidden = autostart.OPTION in args
+    moved_from = relocate.option(args, relocate.MOVED_FROM)       # started by the copy that moved here
+    after = relocate.option(args, relocate.AFTER)
+    if after and after.isdigit():
+        relocate.wait_for(int(after))
     if not single_instance.acquire():
         if not hidden:
             single_instance.bring_to_front()
@@ -117,7 +123,14 @@ def main() -> None:
             except Exception:  # noqa: BLE001 - the window may be closing
                 log.debug("Notice not shown in the window", exc_info=True)
 
-    api._start(on_theme=theme_changed, on_notice=notice, on_desktop=desk.apply)
+    def quit_app() -> None:
+        if not tray.quit() and window is not None:
+            window.destroy()
+
+    api._start(on_theme=theme_changed, on_notice=notice, on_desktop=desk.apply, on_quit=quit_app)
+    home = paths.home_dir()
+    if moved_from and home is not None:
+        threading.Thread(target=relocate.finish, args=(Path(moved_from), home), daemon=True, name="finish move").start()
     window = webview.create_window(APP_NAME, server.url, width=1400, height=920, min_size=(980, 640),
                                    background_color="#080F11", text_select=True, hidden=hidden and not desk.wanted())
 
