@@ -36,7 +36,7 @@ TempestHome must be modular. Users should be able to choose which modules they w
 
 **Important architectural principle: TempestHome must be completely optional.**
 
-TempestPlayer, TempestDL, TempestRead, TempestEdit, TempestWatch and every future Tempest application must function independently.
+TempestPlayer, TempestDL, TempestRead, TempestEdit, TempestTrack and every future Tempest application must function independently.
 
 They must not require TempestHome to be installed or running.
 
@@ -416,7 +416,7 @@ Include optional shortcuts for:
 - TempestDL.
 - TempestRead.
 - TempestEdit.
-- TempestWatch.
+- TempestTrack.
 - Other Tempest applications.
 
 Do not assume all Tempest applications are installed.
@@ -488,7 +488,7 @@ Potential integrations:
 - Quick access to tools.
 - Processing history where supported.
 
-**TempestWatch**
+**TempestTrack**
 - Currently watching.
 - Currently reading manga.
 - Recently completed titles.
@@ -633,7 +633,7 @@ Applications covered by this requirement:
 - TempestDL.
 - TempestRead.
 - TempestEdit.
-- TempestWatch.
+- TempestTrack.
 - Every future Tempest application.
 
 Each application must support the shared Tempest theme specification.
@@ -668,7 +668,7 @@ Example:
 - TempestDL: Ocean.
 - TempestRead: Custom Reading Theme.
 - TempestEdit: Dark.
-- TempestWatch: Forest.
+- TempestTrack: Forest.
 
 Individual overrides must not change other applications.
 
@@ -720,7 +720,7 @@ Do not treat theme support in other Tempest applications as a minor optional fut
 
 It is a core ecosystem requirement.
 
-The shared theme specification must be designed so that TempestPlayer, TempestDL, TempestRead, TempestEdit, TempestWatch and all future Tempest applications can implement it.
+The shared theme specification must be designed so that TempestPlayer, TempestDL, TempestRead, TempestEdit, TempestTrack and all future Tempest applications can implement it.
 
 If the repositories for the other applications are accessible, inspect them and plan the necessary changes.
 
@@ -918,7 +918,7 @@ Allow users to preview themes across:
 - TempestDL.
 - TempestRead.
 - TempestEdit.
-- TempestWatch.
+- TempestTrack.
 
 Use application-specific preview templates where possible.
 
@@ -1213,7 +1213,7 @@ Implement the shared theme system in:
 - TempestDL.
 - TempestRead.
 - TempestEdit.
-- TempestWatch.
+- TempestTrack.
 
 Inspect each application independently and implement an appropriate adapter.
 
@@ -1229,7 +1229,7 @@ If repositories are unavailable, create the integration specification, shared pa
 - TempestDL.
 - TempestRead.
 - TempestEdit.
-- TempestWatch.
+- TempestTrack.
 
 Implement integrations individually and make sure each one can be disabled independently.
 
