@@ -524,7 +524,7 @@ export async function creator(view) {
       tempestedit: () => [bar('handyman', 'TempestEdit', h('button', { class: 'btn small', type: 'button' }, 'Open file')),
         h('div', { class: 'grid two' }, list([['image', 'photo.png', '2.1 MB', true], ['movie', 'clip.mp4', '48 MB']]),
           h('div', { class: 'card stack' }, field('Format', select([['webp', 'WebP']], 'webp')), field('Quality', inputOf('range', 80)), h('button', { class: 'btn primary', type: 'button' }, 'Convert')))],
-      tempestwatch: () => [bar('live_tv', 'TempestWatch', h('span', { class: 'chip fill' }, 'WATCHING')),
+      tempestwatch: () => [bar('live_tv', 'TempestTrack', h('span', { class: 'chip fill' }, 'WATCHING')),
         h('div', { class: 'pv-posters' }, ['Show A', 'Film B', 'Anime C', 'Show D'].map((n, i) => h('div', { class: 'pv-poster' }, h('div', { class: 'pv-poster-art' }, icon('movie')),
           h('div', { class: 'clip' }, n), progressBar([80, 30, 55, 10][i], n))))],
     };

@@ -68,7 +68,7 @@ def inside(path: Path | str, root: Path | str) -> bool:
 
 
 def _all_names() -> list[str]:
-    return [a.name for a in APPS] + list(TOOLS)
+    return [name for a in APPS for name in a.names] + list(TOOLS)
 
 
 def present(folder: Path) -> list[str]:
@@ -244,6 +244,13 @@ def move(current: Path, target: Path, names: list[str],
         current.rmdir()                      # only when nothing else is left in it
     except OSError:
         pass
+
+
+def update_program(db: Database, old: Path, new: Path) -> None:
+    """Points shortcuts to a program that is gone at the one that took its place (an app with a new name)."""
+    for row in db.rows("SELECT id, target FROM shortcuts WHERE kind != 'link'"):
+        if same(Path(row["target"]), old):
+            db.run("UPDATE shortcuts SET target = ?, updated_at = ? WHERE id = ?", str(new), now(), row["id"])
 
 
 def update_paths(db: Database, current: Path, target: Path, names: list[str]) -> None:

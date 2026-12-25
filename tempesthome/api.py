@@ -111,6 +111,10 @@ class Api:
         self._start_menu = start_menu                  # None: the Start menu is left alone (tests, copies with other data)
 
     def _installed(self, app_id: str, exe: Path, version: str) -> None:
+        for name in APPS_BY_ID[app_id].former:
+            old = programs_dir() / name / f"{name}.exe"
+            if not old.exists():
+                programs_folder.update_program(self._db, old, exe)
         self._apps.record(app_id, exe, version, "installed")
         self._sync_start_menu()
 
@@ -124,7 +128,8 @@ class Api:
             if self._settings.get("start_menu"):
                 for app in self._apps.installed():
                     exe = Path(app["path"])
-                    if app["managed"] or programs_folder.same(exe.parent, programs_dir() / app["name"]):
+                    if app["managed"] or any(programs_folder.same(exe.parent, programs_dir() / name)
+                                             for name in APPS_BY_ID[app["id"]].names):
                         wanted[app["name"]] = (exe, app["description"])
                 home = home_dir()
                 if home is not None:
@@ -924,7 +929,7 @@ class Api:
         return {app: self._shared(app) for app in wanted if app in activity.APPS}
 
     def calendar_releases(self, first: str, last: str) -> dict[str, Any]:
-        """Releases other Tempest apps shared (TempestWatch), between two days. Read only when both the
+        """Releases other Tempest apps shared (TempestTrack), between two days. Read only when both the
         integration and the calendar switch are on."""
         watch = self._shared("tempestwatch") if self._settings.get("calendar_releases") else {"enabled": False, "shared": False, "releases": []}
         items = [r for r in watch["releases"] if str(first) <= r["day"] <= str(last)]
@@ -993,7 +998,7 @@ class Api:
             raise AppError("Unknown Tempest app")
         if self._choose_file is None:
             raise AppError("Choosing files is not possible here")
-        chosen = self._choose_file(APPS_BY_ID[app].exe)
+        chosen = self._choose_file("app")
         if not chosen:
             return self.apps()
         self._apps.locate(app, chosen)

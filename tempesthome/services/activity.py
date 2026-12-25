@@ -17,7 +17,7 @@ kind: track, video, episode, title, book, download, file. progress (0..1), subti
 optional. At most 50 items and 256 KB are read; anything else in the file is ignored. Each
 integration can be switched off in TempestHome's settings; the file is then not read at all.
 
-An app may also list upcoming releases, which the calendar shows (TempestWatch does):
+An app may also list upcoming releases, which the calendar shows (TempestTrack does):
 
       "releases": [{"kind": "episode", "title": "…", "subtitle": "S2 E5 · …", "at": "2026-12-24"}]
 

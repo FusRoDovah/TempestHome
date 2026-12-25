@@ -1,5 +1,5 @@
 // Calendar (spec section 7): month, week, day and agenda views, appointments, task deadlines, and
-// the releases TempestWatch shares (spec section 17), which a switch shows or hides.
+// the releases TempestTrack shares (spec section 17), which a switch shows or hides.
 
 import { call } from '../api.js';
 import { attempt, fill, h, icon, segmented, toast } from '../dom.js';
@@ -62,8 +62,8 @@ export async function calendar(view) {
     if (!next) return;
     view.app.boot.settings = next; window.tempestSettings = next; settings = next;
     await load();
-    if (on && !releases.shared) toast(releases.integration ? 'TempestWatch has not shared any releases yet. Start TempestWatch once, with “Share with TempestHome” switched on in its settings.'
-      : 'The TempestWatch integration is switched off in Settings → Integrations.', true);
+    if (on && !releases.shared) toast(releases.integration ? 'TempestTrack has not shared any releases yet. Start TempestTrack once, with “Share with TempestHome” switched on in its settings.'
+      : 'The TempestTrack integration is switched off in Settings → Integrations.', true);
   }
 
   function title() {
@@ -117,7 +117,7 @@ export async function calendar(view) {
 
   function releaseChip(r, compact = true) {
     const what = `${r.title}${r.subtitle ? ` · ${r.subtitle}` : ''}`;
-    return h('div', { class: 'cal-item release', title: `Release in TempestWatch: ${what}${r.time ? ` at ${timeOf(`${r.day}T${r.time}`, settings)}` : ''}`,
+    return h('div', { class: 'cal-item release', title: `Release in TempestTrack: ${what}${r.time ? ` at ${timeOf(`${r.day}T${r.time}`, settings)}` : ''}`,
       role: 'note', onclick: (ev) => ev.stopPropagation() },
     icon(RELEASE_ICON[r.kind] ?? 'live_tv'), compact && r.time && h('span', { class: 'mono' }, timeOf(`${r.day}T${r.time}`, settings)),
     h('span', { class: 'clip' }, compact ? r.title : what));
@@ -219,7 +219,7 @@ export async function calendar(view) {
         h('h2', {}, title())),
       h('div', { class: 'row' },
         releases.integration && h('button', { type: 'button', class: 'btn small toggle', 'aria-pressed': String(!!settings.calendar_releases),
-          title: 'Show the episode and film releases TempestWatch shares', onclick: () => showReleases(!settings.calendar_releases) },
+          title: 'Show the episode and film releases TempestTrack shares', onclick: () => showReleases(!settings.calendar_releases) },
         icon(settings.calendar_releases ? 'visibility' : 'visibility_off'), 'Releases'),
         segmented(VIEWS, ui.view, (v) => { ui.view = v; load(); }, 'Calendar view')));
     fill(body, { month, week, day: dayView, agenda }[ui.view]());

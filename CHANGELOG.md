@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.11.0
+
+**Changed**
+
+- TempestWatch is now called TempestTrack. A copy of TempestWatch that is installed already is still found and started, and
+  its next update replaces it with TempestTrack, including its Start menu entry and your shortcuts to it. Your library,
+  its theme and what it shares with TempestHome stay as they are
+
+**Fixed**
+
+- Showing TempestHome where an app is installed: the dialog to choose the program opens again
+
 ## 1.10.2
 
 **Changed**

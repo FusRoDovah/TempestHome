@@ -39,7 +39,7 @@ def _registry_locations(app: TempestApp) -> list[Path]:
                     try:
                         with winreg.OpenKey(root, winreg.EnumKey(root, i)) as sub:
                             name = str(winreg.QueryValueEx(sub, "DisplayName")[0])
-                            if not name.lower().startswith(app.name.lower()):
+                            if not name.lower().startswith(tuple(n.lower() for n in app.names)):
                                 continue
                             try:
                                 found.append(Path(str(winreg.QueryValueEx(sub, "InstallLocation")[0])))
@@ -64,14 +64,17 @@ class Apps:
         row = self._stored(app.id)
         if row and Path(row["path"]).is_file():
             return Path(row["path"]), row["version"], row["source"]
-        candidates = [programs_dir() / app.name / app.exe, default_programs_dir() / app.name / app.exe]
-        candidates += [folder / app.exe for folder in _registry_locations(app)]
+        registered = _registry_locations(app)
+        roots = [programs_dir(), default_programs_dir()]
         local = os.environ.get("LOCALAPPDATA")
         if local:
-            candidates.append(Path(local) / "Programs" / app.name / app.exe)
-        for base in (os.environ.get("ProgramFiles"), os.environ.get("ProgramFiles(x86)")):
-            if base:
-                candidates.append(Path(base) / app.name / app.exe)
+            roots.append(Path(local) / "Programs")
+        roots += [Path(base) for base in (os.environ.get("ProgramFiles"), os.environ.get("ProgramFiles(x86)")) if base]
+        candidates = []
+        for name in app.names:                 # a copy with the present name wins over one with an earlier name
+            candidates += [root / name / f"{name}.exe" for root in roots[:2]]
+            candidates += [folder / f"{name}.exe" for folder in registered]
+            candidates += [root / name / f"{name}.exe" for root in roots[2:]]
         for exe in candidates:
             if exe.is_file():
                 return exe, None, "detected"
@@ -95,7 +98,7 @@ class Apps:
     def locate(self, app_id: str, file: str) -> list[dict]:
         app = self._app(app_id)
         exe = Path(file)
-        if exe.name.lower() != app.exe.lower() or not exe.is_file():
+        if not app.is_exe(exe.name) or not exe.is_file():
             raise AppError(f"Please choose {app.exe}.")
         self.record(app.id, exe, None, "located")
         return self.status()
@@ -117,7 +120,7 @@ class Apps:
         exe, _, _ = self.find(app)
         if exe is None:
             raise AppError(f"{app.name} is not installed.")
-        if exe.name.lower() != app.exe.lower():
+        if not app.is_exe(exe.name):
             raise AppError(f"{app.name} could not be started.")
         flags = 0
         if sys.platform == "win32":

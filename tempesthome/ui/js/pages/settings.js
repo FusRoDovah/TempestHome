@@ -13,7 +13,7 @@ const PAGE_MODULE = { tasks: 'tasks', calendar: 'tasks', reminders: 'tasks', fin
 const CURRENCIES = ['EUR', 'USD', 'GBP', 'CHF', 'JPY', 'CAD', 'AUD', 'SEK', 'NOK', 'DKK', 'PLN', 'CZK'];
 const INTEGRATIONS = [
   ['tempestplayer', 'TempestPlayer', 'Recently played music and videos (Music & Media).'],
-  ['tempestwatch', 'TempestWatch', 'Shows and films you are watching (Music & Media).'],
+  ['tempestwatch', 'TempestTrack', 'Shows and films you are watching (Music & Media).'],
   ['tempestdl', 'TempestDL', 'Recent downloads (Music & Media).'],
   ['tempestread', 'TempestRead', 'Books you are reading (Reading).'],
   ['tempestedit', 'TempestEdit', 'Recently edited files (Editing).'],
@@ -24,7 +24,7 @@ const PERMISSION = {
   'launch:tempest-apps': 'Starts installed Tempest apps',
   notifications: 'Shows Windows notifications',
   'read:tempestplayer': 'Reads what TempestPlayer shares', 'read:tempestdl': 'Reads what TempestDL shares',
-  'read:tempestwatch': 'Reads what TempestWatch shares', 'read:tempestread': 'Reads what TempestRead shares',
+  'read:tempestwatch': 'Reads what TempestTrack shares', 'read:tempestread': 'Reads what TempestRead shares',
   'read:tempestedit': 'Reads what TempestEdit shares',
   'launch:files': 'Opens files and folders you chose',
   'launch:games': 'Starts games you chose, after you confirmed each once',

@@ -90,32 +90,37 @@ def newer(candidate: str | None, current: str | None) -> bool:
 
 
 def pick_asset(app: TempestApp, version: str, assets: list[dict]) -> dict | None:
-    """The Windows zip of a release, e.g. TempestWatch-1.5.0-windows-x64.zip or TempestDL-1.1.1-windows.zip."""
-    exact = re.compile(rf"^{re.escape(app.name)}-{re.escape(version)}-windows(-x64)?\.zip$", re.I)
+    """The Windows zip of a release, e.g. TempestTrack-1.5.0-windows-x64.zip or TempestDL-1.1.1-windows.zip."""
+    names = "|".join(re.escape(name) for name in app.names)
+    exact = re.compile(rf"^({names})-{re.escape(version)}-windows(-x64)?\.zip$", re.I)
     for asset in assets:
         if exact.match(asset.get("name", "")):
             return asset
-    loose = re.compile(rf"^{re.escape(app.name)}-.*windows.*\.zip$", re.I)
+    loose = re.compile(rf"^({names})-.*windows.*\.zip$", re.I)
     return next((a for a in assets if loose.match(a.get("name", ""))), None)
 
 
-def check_zip(archive: zipfile.ZipFile, app: TempestApp) -> None:
-    """Every entry must be inside <App>/, and the program must be there."""
+def check_zip(archive: zipfile.ZipFile, app: TempestApp) -> str:
+    """Every entry must be inside <App>/, and the program must be there. Returns that folder's name: the app's
+    name, or an earlier one in older releases."""
     total = 0
     names = set()
+    top = None
     for info in archive.infolist():
         name = info.filename
         path = PurePosixPath(name)
         if name.startswith(("/", "\\")) or ":" in name or "\\" in name or ".." in path.parts:
             raise AppError(f"The download of {app.name} contains an unsafe file name and was not installed.")
-        if not path.parts or path.parts[0] != app.name:
+        top = top or (path.parts[0] if path.parts else None)
+        if not path.parts or path.parts[0] != top or top not in app.names:
             raise AppError(f"The download of {app.name} has an unexpected layout and was not installed.")
         total += info.file_size
         names.add(name.lower())
     if total > MAX_UNPACKED:
         raise AppError(f"The download of {app.name} is too large to unpack.")
-    if f"{app.name}/{app.exe}".lower() not in names:
-        raise AppError(f"The download of {app.name} does not contain {app.exe}.")
+    if top is None or f"{top}/{top}.exe".lower() not in names:
+        raise AppError(f"The download of {app.name} does not contain {top or app.name}.exe.")
+    return top
 
 
 class Installer:
@@ -247,17 +252,17 @@ class Installer:
         return target
 
     def install_zip(self, app: TempestApp, file: Path) -> Path:
-        """Unpack next to the final folder, then swap. The old version stays until the new one is in place."""
+        """Unpack next to the final folder, then swap. The old version stays until the new one is in place,
+        also when it has an earlier name of the app."""
         root = programs_dir()
         root.mkdir(parents=True, exist_ok=True)
         staging = root / f".staging-{app.name}"
-        old = root / f".old-{app.name}"
-        final = root / app.name
         shutil.rmtree(staging, ignore_errors=True)
-        shutil.rmtree(old, ignore_errors=True)
+        for name in app.names:
+            shutil.rmtree(root / f".old-{name}", ignore_errors=True)
         try:
             with zipfile.ZipFile(file) as archive:
-                check_zip(archive, app)
+                top = check_zip(archive, app)
                 staging.mkdir()
                 archive.extractall(staging)
         except zipfile.BadZipFile as problem:
@@ -266,31 +271,42 @@ class Installer:
         except BaseException:
             shutil.rmtree(staging, ignore_errors=True)
             raise
-        if final.exists():
-            try:
-                os.replace(final, old)
-            except PermissionError as problem:
-                shutil.rmtree(staging, ignore_errors=True)
-                raise AppError(f"Please close {app.name} first, then try again.") from problem
-        os.replace(staging / app.name, final)
+        final = root / top
+        aside: list[str] = []
+        try:
+            for name in app.names:
+                if (root / name).exists():
+                    try:
+                        os.replace(root / name, root / f".old-{name}")
+                    except PermissionError as problem:
+                        raise AppError(f"Please close {name} first, then try again.") from problem
+                    aside.append(name)
+            os.replace(staging / top, final)
+        except BaseException:
+            for name in aside:
+                os.replace(root / f".old-{name}", root / name)
+            shutil.rmtree(staging, ignore_errors=True)
+            raise
         shutil.rmtree(staging, ignore_errors=True)
-        shutil.rmtree(old, ignore_errors=True)
-        return final / app.exe
+        for name in aside:
+            shutil.rmtree(root / f".old-{name}", ignore_errors=True)
+        return final / f"{top}.exe"
 
     def uninstall(self, app_id: str, exe: Path) -> None:
         """Remove a folder TempestHome installed. The app's own data (settings, libraries) stays."""
         app = self._app(app_id)
         if self._held:
             raise AppError("The Tempest apps are being moved to another folder. Try again in a moment.")
-        folder = programs_dir() / app.name
-        if exe.parent.resolve() != folder.resolve() or not folder.is_dir():
+        folder = next((f for f in (programs_dir() / name for name in app.names)
+                       if f.is_dir() and exe.parent.resolve() == f.resolve()), None)
+        if folder is None:
             raise AppError(f"{app.name} was not installed by TempestHome, so TempestHome does not remove it.")
-        old = programs_dir() / f".old-{app.name}"
+        old = programs_dir() / f".old-{folder.name}"
         shutil.rmtree(old, ignore_errors=True)
         try:
             os.replace(folder, old)
         except PermissionError as problem:
-            raise AppError(f"Please close {app.name} first, then try again.") from problem
+            raise AppError(f"Please close {folder.name} first, then try again.") from problem
         shutil.rmtree(old, ignore_errors=True)
 
     @contextmanager

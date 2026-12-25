@@ -29,7 +29,7 @@ DEFAULTS: dict[str, Any] = {
     "share_tempestread": True,
     "share_tempestedit": True,
     "share_tempestwatch": True,
-    "calendar_releases": True,            # releases shared by TempestWatch in the calendar
+    "calendar_releases": True,            # releases shared by TempestTrack in the calendar
     "imported_themes": [],                # ids of themes imported here, for the "Imported" list
     "desktop_mode": False,                # the whole window as the Windows desktop (system/desktop.py)
     "desktop_screen": 0,                  # 0 = the main screen

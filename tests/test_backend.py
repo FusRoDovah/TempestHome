@@ -13,6 +13,7 @@ import time
 import unittest
 import zipfile
 from pathlib import Path
+from unittest import mock
 
 TMP = Path(tempfile.mkdtemp(prefix="tempesthome-test-"))
 os.environ["TEMPESTHOME_PROGRAMS"] = str(TMP / "programs")
@@ -179,7 +180,7 @@ class AppsTest(Base):
 
 
 class InstallerTest(Base):
-    def good_zip(self, app="TempestWatch") -> bytes:
+    def good_zip(self, app="TempestTrack") -> bytes:
         return make_zip({f"{app}/{app}.exe": b"MZ program", f"{app}/_internal/lib.dll": b"lib"})
 
     def wait(self, api, app_id):
@@ -191,9 +192,9 @@ class InstallerTest(Base):
         self.fail("installation did not finish")
 
     def test_install_update_uninstall(self):
-        v1, v2 = self.good_zip(), make_zip({"TempestWatch/TempestWatch.exe": b"MZ v2"})
-        r1, r2 = release("TempestWatch", "1.4.0", v1), release("TempestWatch", "1.5.0", v2)
-        gh = FakeGitHub({"TempestWatch": [r1]}, {r1["assets"][0]["browser_download_url"]: v1,
+        v1, v2 = self.good_zip(), make_zip({"TempestTrack/TempestTrack.exe": b"MZ v2"})
+        r1, r2 = release("TempestTrack", "1.4.0", v1), release("TempestTrack", "1.5.0", v2)
+        gh = FakeGitHub({"TempestTrack": [r1]}, {r1["assets"][0]["browser_download_url"]: v1,
                                                  r2["assets"][0]["browser_download_url"]: v2})
         api = self.api(gh)
         api.app_install("tempestwatch")
@@ -202,36 +203,36 @@ class InstallerTest(Base):
         self.assertTrue(app["installed"] and app["managed"])
         self.assertEqual(app["version"], "1.4.0")
 
-        gh.releases["TempestWatch"] = [r2, r1]
+        gh.releases["TempestTrack"] = [r2, r1]
         checked = next(a for a in api.apps_check() if a["id"] == "tempestwatch")
         self.assertTrue(checked["update"])
         api.app_install("tempestwatch")
         self.assertEqual(self.wait(api, "tempestwatch")["state"], "done")
-        exe = TMP / "programs" / "TempestWatch" / "TempestWatch.exe"
+        exe = TMP / "programs" / "TempestTrack" / "TempestTrack.exe"
         self.assertEqual(exe.read_bytes(), b"MZ v2")
-        self.assertFalse((TMP / "programs" / "TempestWatch" / "_internal").exists())  # old files gone
+        self.assertFalse((TMP / "programs" / "TempestTrack" / "_internal").exists())  # old files gone
 
         api.app_uninstall("tempestwatch")
         self.assertFalse(exe.exists())
 
     def test_wrong_digest_is_not_installed(self):
         data = self.good_zip()
-        r = release("TempestWatch", "1.5.0", data, digest="sha256:" + "0" * 64)
-        api = self.api(FakeGitHub({"TempestWatch": [r]}, {r["assets"][0]["browser_download_url"]: data}))
+        r = release("TempestTrack", "1.5.0", data, digest="sha256:" + "0" * 64)
+        api = self.api(FakeGitHub({"TempestTrack": [r]}, {r["assets"][0]["browser_download_url"]: data}))
         api.app_install("tempestwatch")
         job = self.wait(api, "tempestwatch")
         self.assertEqual(job["state"], "failed")
         self.assertIn("does not match", job["error"])
-        self.assertFalse((TMP / "programs" / "TempestWatch").exists())
+        self.assertFalse((TMP / "programs" / "TempestTrack").exists())
 
     def test_unsafe_zips_are_refused(self):
         app = BY_ID["tempestwatch"]
         cases = {
-            "parent": {"TempestWatch/TempestWatch.exe": b"x", "TempestWatch/../../evil.dll": b"x"},
-            "absolute": {"TempestWatch/TempestWatch.exe": b"x", "/evil.dll": b"x"},
-            "drive": {"TempestWatch/TempestWatch.exe": b"x", "C:/evil.dll": b"x"},
-            "other folder": {"TempestWatch/TempestWatch.exe": b"x", "Other/evil.dll": b"x"},
-            "no program": {"TempestWatch/readme.txt": b"x"},
+            "parent": {"TempestTrack/TempestTrack.exe": b"x", "TempestTrack/../../evil.dll": b"x"},
+            "absolute": {"TempestTrack/TempestTrack.exe": b"x", "/evil.dll": b"x"},
+            "drive": {"TempestTrack/TempestTrack.exe": b"x", "C:/evil.dll": b"x"},
+            "other folder": {"TempestTrack/TempestTrack.exe": b"x", "Other/evil.dll": b"x"},
+            "no program": {"TempestTrack/readme.txt": b"x"},
         }
         for name, entries in cases.items():
             with self.subTest(case=name):
@@ -252,13 +253,13 @@ class InstallerTest(Base):
 
     def test_assets_without_digest_or_from_elsewhere_are_ignored(self):
         data = self.good_zip()
-        r = release("TempestWatch", "1.5.0", data)
+        r = release("TempestTrack", "1.5.0", data)
         r["assets"][0]["digest"] = None
-        api = self.api(FakeGitHub({"TempestWatch": [r]}, {}))
+        api = self.api(FakeGitHub({"TempestTrack": [r]}, {}))
         self.assertIsNone(api._installer.latest("tempestwatch", fresh=True))
-        r = release("TempestWatch", "1.5.0", data)
-        r["assets"][0]["browser_download_url"] = "https://example.com/TempestWatch.zip"
-        api._installer._open = FakeGitHub({"TempestWatch": [r]}, {})
+        r = release("TempestTrack", "1.5.0", data)
+        r["assets"][0]["browser_download_url"] = "https://example.com/TempestTrack.zip"
+        api._installer._open = FakeGitHub({"TempestTrack": [r]}, {})
         self.assertIsNone(api._installer.latest("tempestwatch", fresh=True))
 
     def test_asset_names_and_versions(self):
@@ -268,6 +269,71 @@ class InstallerTest(Base):
         self.assertTrue(newer("1.10.0", "1.9.2"))
         self.assertFalse(newer("1.2.0", "1.2.0"))
         self.assertTrue(newer("1.0.0", None))
+
+
+class RenamedAppTest(Base):
+    """TempestTrack was called TempestWatch: older copies and releases have that name."""
+
+    def setUp(self):
+        super().setUp()
+        self.programs = TMP / "programs"
+        self.old = self.programs / "TempestWatch" / "TempestWatch.exe"
+        self.new = self.programs / "TempestTrack" / "TempestTrack.exe"
+
+    good_zip, wait = InstallerTest.good_zip, InstallerTest.wait
+
+    def app(self, api):
+        return next(a for a in api.apps() if a["id"] == "tempestwatch")
+
+    def install(self, api):
+        api.app_install("tempestwatch")
+        return self.wait(api, "tempestwatch")
+
+    def with_both(self):
+        v1, v2 = self.good_zip("TempestWatch"), self.good_zip("TempestTrack")
+        r1, r2 = release("TempestWatch", "1.8.0", v1), release("TempestTrack", "1.9.0", v2)
+        gh = FakeGitHub({"TempestTrack": [r1]}, {r["assets"][0]["browser_download_url"]: d for r, d in ((r1, v1), (r2, v2))})
+        api = self.api(gh)
+        self.assertEqual(self.install(api)["state"], "done")      # an older release keeps its name
+        self.assertEqual((self.app(api)["path"], self.app(api)["managed"]), (str(self.old), True))
+        gh.releases["TempestTrack"] = [r2, r1]
+        return api
+
+    def test_update_replaces_the_former_name(self):
+        api = self.with_both()
+        api._db.run("INSERT INTO shortcuts (id, module, kind, title, target, created_at, updated_at) "
+                    "VALUES ('s', 'applications', 'program', 'Watch', ?, 'x', 'x')", str(self.old))
+        self.assertTrue(next(a for a in api.apps_check() if a["id"] == "tempestwatch")["update"])
+        self.assertEqual(self.install(api)["state"], "done")
+        self.assertEqual((self.app(api)["path"], self.app(api)["version"]), (str(self.new), "1.9.0"))
+        self.assertEqual(sorted(p.name for p in self.programs.iterdir()), ["TempestTrack"])
+        self.assertEqual(api._db.row("SELECT target FROM shortcuts")["target"], str(self.new))
+        api.app_uninstall("tempestwatch")
+        self.assertFalse(self.new.parent.exists())
+
+    def test_a_running_copy_stays(self):
+        api = self.with_both()
+        real = os.replace
+
+        def busy(a, b):
+            if Path(a) == self.old.parent:
+                raise PermissionError("in use")
+            real(a, b)
+        with mock.patch("tempesthome.services.installer.os.replace", busy):
+            job = self.install(api)
+        self.assertEqual(job["state"], "failed")
+        self.assertIn("close TempestWatch", job["error"])
+        self.assertEqual(sorted(p.name for p in self.programs.iterdir()), ["TempestWatch"])
+        self.assertEqual(self.app(api)["path"], str(self.old))
+
+    def test_former_copy_is_found_located_and_removed(self):
+        api = self.with_both()
+        api._apps.forget("tempestwatch")
+        self.assertEqual(self.app(api)["path"], str(self.old))     # found without a record
+        api._apps.locate("tempestwatch", str(self.old))
+        api._apps.record("tempestwatch", self.old, "1.8.0", "installed")
+        api.app_uninstall("tempestwatch")
+        self.assertFalse(self.old.parent.exists())
 
 
 class ProgramsFolderTest(Base):
@@ -284,12 +350,12 @@ class ProgramsFolderTest(Base):
         self.addCleanup(setattr, programs_folder, "installed_programs", real)
         self.addCleanup(paths.use_programs_dir, None)
 
-    def installed(self, api, name="TempestWatch"):
+    def installed(self, api, name="TempestTrack"):
         exe = self.old / name / f"{name}.exe"
         (exe.parent / "_internal").mkdir(parents=True)
         exe.write_bytes(b"MZ")
         (exe.parent / "_internal" / "lib.dll").write_bytes(b"lib")
-        api._apps.record(name.lower(), exe, "1.0.0", "installed")
+        api._apps.record(next(a.id for a in BY_ID.values() if a.name == name), exe, "1.0.0", "installed")
         return exe
 
     def choose(self, api, folder):
@@ -304,14 +370,14 @@ class ProgramsFolderTest(Base):
         api._db.run("INSERT INTO shortcuts (id, module, kind, title, target, created_at, updated_at) VALUES "
                     "('s1', 'applications', 'program', 'Watch', ?, 'x', 'x')", str(exe))
         plan = self.choose(api, self.new)
-        self.assertEqual(plan["moves"], ["TempestWatch", "vrc-get"])
+        self.assertEqual(plan["moves"], ["TempestTrack", "vrc-get"])
         self.assertTrue(exe.exists())                                   # nothing changed yet
         result = api.programs_folder_move()
-        self.assertEqual(result["moved"], ["TempestWatch", "vrc-get"])
+        self.assertEqual(result["moved"], ["TempestTrack", "vrc-get"])
         self.assertTrue(result["folders"]["programsChosen"])
-        moved = self.new / "TempestWatch" / "TempestWatch.exe"
+        moved = self.new / "TempestTrack" / "TempestTrack.exe"
         self.assertEqual(moved.read_bytes(), b"MZ")
-        self.assertTrue((self.new / "TempestWatch" / "_internal" / "lib.dll").is_file())
+        self.assertTrue((self.new / "TempestTrack" / "_internal" / "lib.dll").is_file())
         self.assertFalse(self.old.exists())                             # emptied, so removed
         app = next(a for a in api.apps() if a["id"] == "tempestwatch")
         self.assertEqual(Path(app["path"]), moved)
@@ -342,7 +408,7 @@ class ProgramsFolderTest(Base):
         api = self.api()
         self.installed(api)
         cases = {
-            "inside an app": self.old / "TempestWatch" / "_internal",
+            "inside an app": self.old / "TempestTrack" / "_internal",
             "the data folder": self.dir,
             "the same folder": self.old,
         }
@@ -354,7 +420,7 @@ class ProgramsFolderTest(Base):
         self.registered = [("Some App", registered)]
         cases["another app's folder"] = registered / "data"
         taken = Path(tempfile.mkdtemp(dir=TMP))
-        (taken / "TempestWatch").mkdir()
+        (taken / "TempestTrack").mkdir()
         cases["a folder of that name"] = taken
         cases["missing"] = TMP / "does-not-exist"
         for name, folder in cases.items():
@@ -362,29 +428,29 @@ class ProgramsFolderTest(Base):
                 self.choose(api, folder)
         with self.assertRaises(AppError):
             api.programs_folder_move()                                  # nothing was chosen
-        self.assertTrue((self.old / "TempestWatch" / "TempestWatch.exe").is_file())
+        self.assertTrue((self.old / "TempestTrack" / "TempestTrack.exe").is_file())
 
     def test_a_running_app_stops_the_move_before_anything_changes(self):
         api = self.api()
-        self.installed(api, "TempestWatch")
+        self.installed(api, "TempestTrack")
         self.installed(api, "TempestRead")
 
         def rename(a, b):
-            if a.name == "TempestWatch":
+            if a.name == "TempestTrack":
                 raise PermissionError("in use")
             os.replace(a, b)
         names = programs_folder.present(self.old)
         with self.assertRaises(AppError) as caught:
             programs_folder.move(self.old, self.new, names, rename=rename)
-        self.assertIn("close TempestWatch", str(caught.exception))
-        self.assertEqual(sorted(p.name for p in self.old.iterdir()), ["TempestRead", "TempestWatch"])
+        self.assertIn("close TempestTrack", str(caught.exception))
+        self.assertEqual(sorted(p.name for p in self.old.iterdir()), ["TempestRead", "TempestTrack"])
         self.assertEqual(list(self.new.iterdir()), [])
 
     def test_an_interrupted_move_is_recovered(self):
         api = self.api()
         self.installed(api)
-        os.replace(self.old / "TempestWatch", self.old / ".moving-TempestWatch")
-        self.assertEqual(self.choose(api, self.new)["moves"], ["TempestWatch"])
+        os.replace(self.old / "TempestTrack", self.old / ".moving-TempestTrack")
+        self.assertEqual(self.choose(api, self.new)["moves"], ["TempestTrack"])
 
     def test_another_drive_is_copied(self):
         api = self.api()
@@ -394,13 +460,13 @@ class ProgramsFolderTest(Base):
             if not programs_folder.inside(b, a.parent):                # leaving the old drive
                 raise OSError(errno.EXDEV, "other drive")
             os.replace(a, b)
-        programs_folder.move(self.old, self.new, ["TempestWatch"], rename=rename)
-        self.assertTrue((self.new / "TempestWatch" / "_internal" / "lib.dll").is_file())
+        programs_folder.move(self.old, self.new, ["TempestTrack"], rename=rename)
+        self.assertTrue((self.new / "TempestTrack" / "_internal" / "lib.dll").is_file())
         self.assertFalse(self.old.exists())
 
     def test_a_failure_while_moving_puts_everything_back(self):
         api = self.api()
-        self.installed(api, "TempestWatch")
+        self.installed(api, "TempestTrack")
         self.installed(api, "TempestRead")
         names = programs_folder.present(self.old)
         last = names[-1]
@@ -421,7 +487,7 @@ class ProgramsFolderTest(Base):
             with self.assertRaises(AppError):
                 api.app_install("tempestwatch")
             with self.assertRaises(AppError):
-                api._installer.uninstall("tempestwatch", TMP / "programs" / "TempestWatch" / "TempestWatch.exe")
+                api._installer.uninstall("tempestwatch", TMP / "programs" / "TempestTrack" / "TempestTrack.exe")
         with api._vrcget.hold(), self.assertRaises(AppError), api._vrcget.hold():
             pass
 

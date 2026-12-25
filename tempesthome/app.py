@@ -71,6 +71,7 @@ def main() -> None:
         "stitch": ("Stitch designs (*.html;*.htm;*.zip)",),
         "image": ("Pictures (*.png;*.jpg;*.jpeg;*.gif;*.webp)",),
         "program": ("Programs (*.exe;*.lnk)",),
+        "app": ("Programs (*.exe)",),
         "csv": ("CSV files (*.csv;*.txt)",),
         "media": ("Music and videos (*.mp3;*.flac;*.wav;*.ogg;*.opus;*.m4a;*.aac;*.wma;*.mp4;*.mkv;*.webm;*.avi;*.mov;*.m3u;*.m3u8)", "All files (*.*)"),
         "file": ("All files (*.*)",),
@@ -79,7 +80,7 @@ def main() -> None:
     }
 
     def choose_file(what: str) -> str | None:
-        types = kinds.get(what, (f"{what} ({what})",))
+        types = kinds[what]
         chosen = window.create_file_dialog(webview.FileDialog.OPEN, file_types=types)
         return chosen[0] if chosen else None
 

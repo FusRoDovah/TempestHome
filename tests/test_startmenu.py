@@ -31,7 +31,7 @@ class StartMenuTest(test_backend.Base):
         self.addCleanup(api._close)
         return api
 
-    def program(self, name="TempestWatch", root=None):
+    def program(self, name="TempestTrack", root=None):
         exe = (root or self.programs) / name / f"{name}.exe"
         exe.parent.mkdir(parents=True, exist_ok=True)
         exe.write_bytes(b"MZ")
@@ -40,20 +40,32 @@ class StartMenuTest(test_backend.Base):
     def names(self):
         return sorted(p.name for p in self.links.iterdir()) if self.links.exists() else []
 
-    def target(self, name="TempestWatch"):
+    def target(self, name="TempestTrack"):
         return startmenu.read_link(self.links / f"{name}.lnk")
 
-    def assertPoints(self, exe, name="TempestWatch"):
+    def assertPoints(self, exe, name="TempestTrack"):
         self.assertTrue(self.target(name).samefile(exe))
 
     def test_comes_and_goes_with_the_app(self):
         api = self.api()
         exe = self.program()
         api._installed("tempestwatch", exe, "1.0.0")
-        self.assertEqual(self.names(), ["TempestWatch.lnk"])
+        self.assertEqual(self.names(), ["TempestTrack.lnk"])
         self.assertPoints(exe)
         api.app_uninstall("tempestwatch")
         self.assertFalse(self.links.exists())
+
+    def test_a_renamed_app(self):
+        former = self.program("TempestWatch")
+        StartMenu(self.dir, self.menu).sync({"TempestWatch": (former, "")})
+        api = self.api()
+        api._sync_start_menu()
+        self.assertEqual(self.names(), ["TempestTrack.lnk"])
+        self.assertPoints(former)
+        exe = self.program()
+        api._installed("tempestwatch", exe, "1.9.0")
+        self.assertEqual(self.names(), ["TempestTrack.lnk"])
+        self.assertPoints(exe)
 
     def test_located_apps_get_none(self):
         api = self.api()
@@ -66,11 +78,11 @@ class StartMenuTest(test_backend.Base):
         api = self.api()
         self.program()                                     # installed before, not recorded any more
         api._sync_start_menu()
-        self.assertEqual(self.names(), ["TempestWatch.lnk"])
+        self.assertEqual(self.names(), ["TempestTrack.lnk"])
         api.set_setting("start_menu", False)
         self.assertEqual(self.names(), [])
         api.set_setting("start_menu", True)
-        self.assertEqual(self.names(), ["TempestWatch.lnk"])
+        self.assertEqual(self.names(), ["TempestTrack.lnk"])
 
     def test_the_switch_stays_when_it_fails(self):
         api = self.api()
@@ -88,7 +100,7 @@ class StartMenuTest(test_backend.Base):
         with mock.patch.object(programs_folder, "installed_programs", lambda: []):
             api.programs_folder_choose()
             api.programs_folder_move()
-        self.assertPoints(new / "TempestWatch" / "TempestWatch.exe")
+        self.assertPoints(new / "TempestTrack" / "TempestTrack.exe")
 
     def test_home_itself(self):
         api = self.api()
@@ -104,29 +116,29 @@ class StartMenuTest(test_backend.Base):
 
     def test_a_deleted_entry_stays_away(self):
         menu = StartMenu(self.dir, self.menu)
-        menu.sync({"TempestWatch": (self.program(), "")})
-        (self.links / "TempestWatch.lnk").unlink()
-        menu.sync({"TempestWatch": (self.program(), "")})
-        menu.sync({"TempestWatch": (self.program(root=self.dir), "")})
+        menu.sync({"TempestTrack": (self.program(), "")})
+        (self.links / "TempestTrack.lnk").unlink()
+        menu.sync({"TempestTrack": (self.program(), "")})
+        menu.sync({"TempestTrack": (self.program(root=self.dir), "")})
         self.assertEqual(self.names(), [])
 
     def test_other_entries_are_left_alone(self):
         menu = StartMenu(self.dir, self.menu)
         self.links.mkdir()
         other = self.program(root=self.dir)
-        startmenu.write_link(self.links / "TempestWatch.lnk", other, "mine")
+        startmenu.write_link(self.links / "TempestTrack.lnk", other, "mine")
         startmenu.write_link(self.links / "Notes.lnk", other, "mine")
-        menu.sync({"TempestWatch": (self.program(), "")})
+        menu.sync({"TempestTrack": (self.program(), "")})
         self.assertPoints(other)
         menu.sync({})
-        self.assertEqual(self.names(), ["Notes.lnk", "TempestWatch.lnk"])
+        self.assertEqual(self.names(), ["Notes.lnk", "TempestTrack.lnk"])
         other.unlink()                                     # a dead entry is taken over
-        menu.sync({"TempestWatch": (self.program(), "")})
-        self.assertPoints(self.programs / "TempestWatch" / "TempestWatch.exe")
+        menu.sync({"TempestTrack": (self.program(), "")})
+        self.assertPoints(self.programs / "TempestTrack" / "TempestTrack.exe")
 
     def test_any_characters_in_the_path(self):
         exe = self.program(root=self.dir / "Spiele & Töne 音楽 Ω")
-        StartMenu(self.dir, self.menu).sync({"TempestWatch": (exe, "Tracks anime")})
+        StartMenu(self.dir, self.menu).sync({"TempestTrack": (exe, "Tracks anime")})
         self.assertPoints(exe)
 
     def test_a_damaged_record(self):

@@ -1,5 +1,5 @@
 // Music & Media (spec section 10): shortcuts to music, videos and folders, and what TempestPlayer,
-// TempestDL and TempestWatch share. TempestHome plays nothing itself; files open in TempestPlayer.
+// TempestDL and TempestTrack share. TempestHome plays nothing itself; files open in TempestPlayer.
 
 import { call } from '../api.js';
 import { h, icon } from '../dom.js';

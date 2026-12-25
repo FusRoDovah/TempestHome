@@ -56,9 +56,3 @@ Where Tempest apps are installed can be chosen already (Settings → Data). Stil
 - Maybe a default folder for what other parts save or export.
 
 To think through: moving the data folder means closing the database, so it happens at the next start; the choice has to be kept outside the data folder (a pointer file at the fixed place, or the registry). The shared theme folder (`%APPDATA%\Tempest`) stays where it is, because every Tempest app looks for it there.
-
-## Tempest apps
-
-### A new name for TempestWatch
-
-"Watch" sounds like a video player or a clock, but TempestWatch tracks anime, manga, TV shows and movies. A name that says "tracking" or "list" would fit better. If it is renamed, these change with it: the GitHub repository and release names, the app id in the shared theme config (`tempestwatch`), its activity file in `%APPDATA%\Tempest\activity\`, Home's catalog (`core/catalog.py`) and the integration switch in Settings. Old installs must be found and moved over, so the rename needs a plan of its own.

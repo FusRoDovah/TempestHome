@@ -167,7 +167,7 @@ export function shortcutList(module, kinds, { empty, searchable = false, openHin
   return box;
 }
 
-export const APP_NAMES = { tempestplayer: 'TempestPlayer', tempestdl: 'TempestDL', tempestread: 'TempestRead', tempestedit: 'TempestEdit', tempestwatch: 'TempestWatch' };
+export const APP_NAMES = { tempestplayer: 'TempestPlayer', tempestdl: 'TempestDL', tempestread: 'TempestRead', tempestedit: 'TempestEdit', tempestwatch: 'TempestTrack' };
 export const ITEM_ICON = { track: 'music_note', video: 'movie', episode: 'live_tv', title: 'live_tv', book: 'auto_stories', download: 'download', file: 'description' };
 
 /** What one Tempest app shares about its recent activity, with an honest note when there is nothing. */
